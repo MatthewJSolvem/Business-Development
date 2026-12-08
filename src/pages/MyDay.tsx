@@ -20,7 +20,7 @@ export function MyDay() {
       </header>
       <section className="tiles">
         <Tile label="Follow-ups overdue" value={<span className="neg">{overdue.length}</span>} sub="Expected close date has passed" />
-        <Tile label="Closing this month" value={closing.length} sub={`${rand(closingTotal)} forecast`} />
+        <Tile label="Closing this month" value={rand(closingTotal)} sub={`${closing.length} opportunities, forecast value`} />
         <Tile label="My open pipeline" value={<span className="pos">{randShort(open.reduce((t, o) => t + (o.forecast ?? 0), 0))}</span>} sub={`${open.length} open opportunities`} />
       </section>
       <section className="card flush">
