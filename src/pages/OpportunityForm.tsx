@@ -86,7 +86,7 @@ export function OpportunityForm() {
           </div>
           {d.salesType && NEEDS_DEADLINE.includes(d.salesType) && (
             <label className="field" style={{ padding: 12, background: 'var(--blue-soft)', borderRadius: 8 }}>Proposal submission deadline *
-              <span className="hint">Required for Tender, Client RFP and Direct RFP</span>
+              <span className="hint">Required for Tender, Client - RFP and Direct - RFP</span>
               <input type="date" value={d.proposalDeadline ?? ''} onChange={(e) => set('proposalDeadline', e.target.value || null)} {...aria('proposalDeadline')} />{err('proposalDeadline')}
             </label>
           )}

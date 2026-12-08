@@ -45,11 +45,11 @@ describe('required fields for a new opportunity', () => {
   it('flags every missing required field', () => {
     expect(Object.keys(validateDraft(emptyDraft())).sort()).toEqual(['clientId', 'company', 'expectedCloseDate', 'forecast', 'name', 'salesType']);
   });
-  it.each(['Tender', 'Client RFP', 'Direct RFP'] as const)('needs a proposal deadline for %s', (t) => {
+  it.each(['Tender', 'Client - RFP', 'Direct - RFP'] as const)('needs a proposal deadline for %s', (t) => {
     expect(validateDraft({ ...good, salesType: t }).proposalDeadline).toBeTruthy();
     expect(validateDraft({ ...good, salesType: t, proposalDeadline: '2027-01-01' })).toEqual({});
   });
-  it.each(['Client RFQ', 'Direct RFQ', 'SLA'] as const)('does not need a proposal deadline for %s', (t) => {
+  it.each(['Client - RFQ', 'Direct - RFQ', 'SLA'] as const)('does not need a proposal deadline for %s', (t) => {
     expect(validateDraft({ ...good, salesType: t })).toEqual({});
   });
   it('rejects a zero forecast', () => expect(validateDraft({ ...good, forecast: 0 }).forecast).toBeTruthy());

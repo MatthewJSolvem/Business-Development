@@ -78,7 +78,7 @@ export function buildSampleData(today: IsoDate, seed = 42) {
       id: `o${i + 1}`, name: `${acc.name.split(' ')[0]} ${pick(DEALS).toLowerCase()}`, clientId: acc.id, clientName: acc.name,
       company, salesType, state, status, ownerId: owner.id, ownerName: owner.name,
       forecast: r() < 0.04 ? null : forecast, actual, expectedCloseDate: r() < 0.03 ? null : expected, actualCloseDate: actualClose,
-      proposalDeadline: salesType && ['Tender', 'Client RFP', 'Direct RFP'].includes(salesType) ? addDays(expected, -30) : null,
+      proposalDeadline: salesType && ['Tender', 'Client - RFP', 'Direct - RFP'].includes(salesType) ? addDays(expected, -30) : null,
       rating: pick(['Hot', 'Warm', 'Cold', null] as const), description: null, createdOn: addDays(expected, -90),
     });
   }

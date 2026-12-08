@@ -4,11 +4,11 @@ import type { Company, OpportunityState, OpportunityStatus, Rating, SalesType } 
 // tests/dataverse checks these against the live metadata once a connection exists.
 
 export const SALES_TYPE_CODES: Record<number, SalesType> = {
-  484340000: 'Client RFQ',
-  484340001: 'Client RFP',
+  484340000: 'Client - RFQ',
+  484340001: 'Client - RFP',
   484340002: 'Tender',
-  484340003: 'Direct RFQ',
-  484340004: 'Direct RFP',
+  484340003: 'Direct - RFQ',
+  484340004: 'Direct - RFP',
   484340005: 'SLA',
 };
 

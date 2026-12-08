@@ -16,7 +16,7 @@ export interface OpportunityDraft {
 export type DraftErrors = Partial<Record<keyof OpportunityDraft, string>>;
 
 /** Sales types that need a proposal submission deadline (specification, confirmed). */
-export const NEEDS_DEADLINE: SalesType[] = ['Tender', 'Client RFP', 'Direct RFP'];
+export const NEEDS_DEADLINE: SalesType[] = ['Tender', 'Client - RFP', 'Direct - RFP'];
 
 /**
  * The platform enforces required fields itself, because data written straight to Dataverse
