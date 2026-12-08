@@ -1,6 +1,8 @@
 import { COMPANIES, SALES_TYPES } from '../../domain/choices';
 import { todayInSouthAfrica } from '../../domain/dates';
-import type { Account, Activity, Company, Contact, Contract, IsoDate, Opportunity, Person } from '../../domain/types';
+import { rand, shortDate } from '../../domain/format';
+import { RESPONSES } from '../../domain/coldCalling';
+import type { Account, Activity, CallLog, CallReach, ChangeRecord, ColdCallTarget, Company, Contact, Contract, IsoDate, Opportunity, Person } from '../../domain/types';
 import type { OpportunityDraft } from '../../domain/validation';
 import type { CloseRequest, DataSource } from '../DataSource';
 
@@ -111,7 +113,48 @@ export function buildSampleData(today: IsoDate, seed = 42) {
       status: d < 0 ? 'Due for renewal' : d < 60 ? (i % 2 ? 'Renewal in progress' : 'Due for renewal') : 'Active', sourceOpportunityId: null, renewalOpportunityId: null,
     });
   });
-  return { people: PEOPLE, accounts, contacts, opportunities, activities, contracts };
+  // Cold calling: every municipality is in the campaign; the ones the group already serves are marked and left out of the target.
+  const EXISTING = ['Great Kei', 'Enoch Mgijima', 'Senqu', 'Tokologo'];
+  const SUPPLIERS = ['Supplier A', 'Supplier B', 'Supplier C', null];
+  const targets: ColdCallTarget[] = accounts.map((a) => ({
+    accountId: a.id, municipality: a.name, province: a.province, level: a.level, incumbent: pick(SUPPLIERS),
+    existingClientGroup: EXISTING.some((e) => a.name.startsWith(e)) ? 'Inzalo' : null, nextStep: null, followUp: null, callerName: null,
+  }));
+  const calls: CallLog[] = [];
+  for (const t of targets.filter((x) => !x.existingClientGroup)) {
+    if (r() < 0.15) continue; // not called yet
+    const caller = pick(PEOPLE.slice(1));
+    t.callerName = caller.name;
+    const n = 1 + Math.floor(r() * 3);
+    let day = -Math.floor(10 + r() * 70);
+    for (let k = 0; k < n && day < 0; k++) {
+      const x = r(), reached: CallReach = x < 0.35 ? 'No answer' : x < 0.6 ? 'Gatekeeper' : 'Decision-maker';
+      const response = reached === 'Decision-maker' ? pick(RESPONSES) : reached === 'Gatekeeper' && r() < 0.5 ? 'Call back later' : null;
+      calls.push({ id: `call${calls.length + 1}`, accountId: t.accountId, date: addDays(today, day), callerId: caller.id, callerName: caller.name, reached, response });
+      t.nextStep = response === 'Interested - meeting booked' ? 'Hold the meeting' : response === 'Interested - send information' ? 'Send the brochure' : response === 'Call back later' || !response ? 'Call again' : null;
+      t.followUp = t.nextStep ? addDays(today, day + 14) : null;
+      day += 7 + Math.floor(r() * 21);
+    }
+  }
+  // Change log: recent edits to sample deals, newest first.
+  const FIELDS: [string, (o: Opportunity) => [string, string]][] = [
+    ['Forecast amount', (o) => [rand(o.forecast ?? 100_000), rand(Math.round((o.forecast ?? 100_000) * 1.1 / 1000) * 1000)]],
+    ['Expected close date', (o) => { const d = o.expectedCloseDate ?? today; return [shortDate(d), shortDate(addDays(d, 30))]; }],
+    ['Status', () => ['In Progress', 'On Hold']],
+  ];
+  const changes: ChangeRecord[] = [];
+  for (let i = 0; i < 60; i++) {
+    const o = pick(opportunities), who = pick(PEOPLE), x = r();
+    const when = `${addDays(today, -Math.floor(r() * 45))}T${String(8 + Math.floor(r() * 9)).padStart(2, '0')}:${String(Math.floor(r() * 60)).padStart(2, '0')}:00+02:00`;
+    if (x < 0.65) {
+      const [field, f] = pick(FIELDS), [before, after] = f(o);
+      changes.push({ id: `ch${i + 1}`, when, who: who.name, recordType: 'Opportunity', recordName: o.name, action: 'Edited', field, before, after });
+    } else if (x < 0.85) changes.push({ id: `ch${i + 1}`, when, who: who.name, recordType: 'Opportunity', recordName: o.name, action: 'Created', field: null, before: null, after: null });
+    else if (x < 0.95) changes.push({ id: `ch${i + 1}`, when, who: who.name, recordType: 'Opportunity', recordName: o.name, action: 'Closed', field: 'Status', before: 'In Progress', after: pick(['Won', 'Out-Sold']) });
+    else changes.push({ id: `ch${i + 1}`, when, who: who.name, recordType: 'Contact', recordName: `Contact ${1 + Math.floor(r() * 40)}A`, action: 'Edited', field: 'Phone', before: '000 000 0000', after: '000 000 0001' });
+  }
+  changes.sort((a, b) => (a.when < b.when ? 1 : -1));
+  return { people: PEOPLE, accounts, contacts, opportunities, activities, contracts, targets, calls, changes };
 }
 
 /** Serves fictional data from memory. Changes last until the page is reloaded. */
@@ -129,6 +172,8 @@ export class SampleDataSource implements DataSource {
   async listAccounts() { return [...this.data.accounts]; }
   async listContracts() { return this.data.contracts.map((c) => ({ ...c })); }
   async listContacts() { return [...this.data.contacts]; }
+  async listColdCalling() { return { targets: this.data.targets.map((t) => ({ ...t })), calls: [...this.data.calls] }; }
+  async listChanges() { return [...this.data.changes]; }
   async listActivities(from: IsoDate, to: IsoDate) {
     return this.data.activities.filter((a) => a.start.slice(0, 10) >= from && a.start.slice(0, 10) < to);
   }

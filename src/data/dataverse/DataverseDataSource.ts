@@ -1,4 +1,4 @@
-import type { Account, Activity, Contact, Contract, IsoDate, Opportunity, Person } from '../../domain/types';
+import type { Account, Activity, Contact, CallLog, ChangeRecord, ColdCallTarget, Contract, IsoDate, Opportunity, Person } from '../../domain/types';
 import type { OpportunityDraft } from '../../domain/validation';
 import type { CloseRequest, DataSource } from '../DataSource';
 import { DataverseClient } from './client';
@@ -64,6 +64,16 @@ export class DataverseDataSource implements DataSource {
    * Until it exists the platform shows no contracts; see docs/setup.md.
    */
   async listContracts(): Promise<Contract[]> {
+    return [];
+  }
+
+  /** The cold-calling columns are not agreed yet (see docs/setup.md), so nothing is read. */
+  async listColdCalling(): Promise<{ targets: ColdCallTarget[]; calls: CallLog[] }> {
+    return { targets: [], calls: [] };
+  }
+
+  /** Reading the audit history needs auditing switched on and a role that can read it (see docs/setup.md). */
+  async listChanges(): Promise<ChangeRecord[]> {
     return [];
   }
 }

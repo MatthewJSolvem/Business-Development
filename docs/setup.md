@@ -36,7 +36,25 @@ Run the readiness checks in [testing.md](testing.md) against the sandbox **befor
 - `estimatedvalue` and `actualvalue` are the forecast and actual amounts used by the Power BI report.
 - `ownerid` is the BD manager.
 - Which column holds a client's province and municipality level (the app reads `address1_stateorprovince` for now).
-- New columns for cold calling and the new contract table, to be listed here once agreed.
+- The new contract table (below).
+- Auditing: switch on auditing for the environment and for opportunities, accounts and contacts, and give admins a role
+  that can read audit history. Administration > Change log reads it; until then it is empty on live data.
+
+### Proposed cold-calling columns (not agreed yet)
+
+The campaign follows the cold-calling workbook: one row per municipality, with calls logged against it. The proposal
+is to keep the per-municipality fields on the account and log each call as a Phone Call activity regarding the account.
+`listColdCalling` returns nothing on live data until these are agreed and created.
+
+| Table | Column | Type | Holds |
+|---|---|---|---|
+| Account | `cra0c_coldcalltarget` | Yes/No | In the campaign (No for existing group clients) |
+| Account | `cra0c_incumbentsupplier` | Text | Current supplier |
+| Account | `cra0c_coldcallnextstep` | Text | Next step |
+| Account | `cra0c_coldcallfollowup` | Date only | Follow-up date |
+| Account | `cra0c_coldcallcaller` | Lookup (User) | BD manager working it |
+| Phone Call | `cra0c_callreach` | Choice | Decision-maker, Gatekeeper, No answer |
+| Phone Call | `cra0c_callresponse` | Choice | Interested - meeting booked, Interested - send information, Call back later, Not interested, Already has a supplier |
 - The contract table: its name and columns, so `listContracts` in `src/data/dataverse/DataverseDataSource.ts` can read it.
   Until then the Contracts screen is empty on live data.
 - Whether appointments are set "regarding" the account or the opportunity. The municipality page and "last contact"

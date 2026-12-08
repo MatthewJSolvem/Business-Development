@@ -1,4 +1,4 @@
-import type { Account, Activity, Contact, Contract, IsoDate, Opportunity, Person } from '../domain/types';
+import type { Account, Activity, CallLog, ChangeRecord, ColdCallTarget, Contact, Contract, IsoDate, Opportunity, Person } from '../domain/types';
 import type { OpportunityDraft } from '../domain/validation';
 
 export interface CloseRequest {
@@ -27,4 +27,8 @@ export interface DataSource {
   listActivities(from: IsoDate, to: IsoDate): Promise<Activity[]>;
   /** Contracts from the new contract table. Empty until that table exists in Dataverse. */
   listContracts(): Promise<Contract[]>;
+  /** The single cold-calling campaign. Empty until its Dataverse columns are agreed. */
+  listColdCalling(): Promise<{ targets: ColdCallTarget[]; calls: CallLog[] }>;
+  /** Saved changes, newest first, for Administration > Change log. Empty until auditing is set up. */
+  listChanges(): Promise<ChangeRecord[]>;
 }
