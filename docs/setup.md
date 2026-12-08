@@ -15,8 +15,10 @@ Done by the platform owner, with admin consent from an Application Administrator
 2. Platform: **Single-page application**. Redirect URI: the Pages address, for example
    `https://<owner>.github.io/Business-Development/`. No client secret: the browser app must not hold one.
 3. API permissions: **Dynamics CRM › user_impersonation** (delegated). Grant admin consent.
-4. Enterprise application › Properties: **Assignment required = Yes**, then assign the BD managers, admins and viewers.
-   Only assigned people can sign in.
+4. Enterprise application › Properties: **Assignment required** is left **off** for now (decided 2026-12-08), so no admin
+   is needed: each person accepts a one-time consent prompt at first sign-in, and sees only what their own Dataverse
+   security role allows. To limit sign-in to named people later, set it to Yes, assign them, and have an admin click
+   **Grant admin consent** once (users cannot consent themselves to an app that requires assignment).
 
 ## 3. Repository variables (repository owner)
 

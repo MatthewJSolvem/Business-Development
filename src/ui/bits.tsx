@@ -23,6 +23,19 @@ export function AchievementPill({ ratio }: { ratio: number | null }) {
   return <span className={`pill ${CLASS[s]}`} title={s}>{percent(ratio)}</span>;
 }
 
+const TONE = { 'On Target': 'var(--blue)', 'At Risk': '#B45309', Behind: 'var(--orange)', 'No Data': 'var(--muted)' } as const;
+
+/** The achievement figure at tile size, coloured by its band, for use as a tile's main value. */
+export function AchievementValue({ ratio }: { ratio: number | null }) {
+  return <span style={{ color: TONE[achievementStatus(ratio)] }}>{percent(ratio)}</span>;
+}
+
+/** The band name (On Target, At Risk, Behind) as a small label. */
+export function AchievementBand({ ratio }: { ratio: number | null }) {
+  const s = achievementStatus(ratio);
+  return <span className={`pill ${CLASS[s]}`}>{s}</span>;
+}
+
 export function Money({ value, signed }: { value: number; signed?: boolean }) {
   return <span className={signed ? (value >= 0 ? 'pos' : 'neg') : undefined}>{signed && value > 0 ? '+' : ''}{rand(value)}</span>;
 }
