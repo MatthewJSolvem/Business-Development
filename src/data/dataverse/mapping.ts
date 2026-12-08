@@ -1,0 +1,121 @@
+import {
+  codeFor, COMPANY_CODES, OPPORTUNITY_STATE_CODES, OPPORTUNITY_STATUS_CODES, RATING_CODES, SALES_TYPE_CODES,
+} from '../../domain/choices';
+import type { Account, Activity, Contact, IsoDate, Opportunity } from '../../domain/types';
+import type { OpportunityDraft } from '../../domain/validation';
+import { formatted } from './client';
+
+// Column names come from the Dataverse review in the specification.
+// tests/dataverse/schema.test.ts checks every one of them against the live metadata.
+
+export const OPPORTUNITY_COLUMNS = [
+  'opportunityid', 'name', '_customerid_value', 'cra0c_inzalodivision', 'purchaseprocess', 'statecode', 'statuscode',
+  '_ownerid_value', 'estimatedvalue', 'actualvalue', 'estimatedclosedate', 'actualclosedate',
+  'cra0c_proposalsubmissiondeadline', 'opportunityratingcode', 'description', 'createdon',
+] as const;
+
+export const ACCOUNT_COLUMNS = ['accountid', 'name', 'address1_stateorprovince', 'cra0c_dermacationcode'] as const;
+export const CONTACT_COLUMNS = ['contactid', 'fullname', 'jobtitle', '_parentcustomerid_value', 'telephone1', 'emailaddress1'] as const;
+export const APPOINTMENT_COLUMNS = ['activityid', 'subject', 'location', 'scheduledstart', 'scheduledend', '_ownerid_value', '_regardingobjectid_value', 'statecode'] as const;
+
+type Row = Record<string, unknown>;
+
+const num = (v: unknown): number | null => (typeof v === 'number' ? v : null);
+const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
+
+/**
+ * Dataverse returns date-only columns as "2026-12-31" and date-time columns in UTC.
+ * Date-times are moved to South African time (UTC+2) before the day is taken,
+ * so 31 Dec 23:30 SAST stays 31 Dec.
+ */
+export function toIsoDate(v: unknown): IsoDate | null {
+  if (typeof v !== 'string' || !v) return null;
+  if (!v.includes('T')) return v.slice(0, 10);
+  const t = Date.parse(v);
+  return Number.isNaN(t) ? null : new Date(t + 2 * 3600_000).toISOString().slice(0, 10);
+}
+
+function choice<T>(table: Record<number, T>, v: unknown): T | null {
+  const n = num(v);
+  return n === null ? null : table[n] ?? null;
+}
+
+export function mapOpportunity(r: Row): Opportunity {
+  const state = choice(OPPORTUNITY_STATE_CODES, r.statecode) ?? 'Open';
+  const status = choice(OPPORTUNITY_STATUS_CODES, r.statuscode) ?? (state === 'Won' ? 'Won' : state === 'Lost' ? 'Out-Sold' : 'In Progress');
+  return {
+    id: String(r.opportunityid),
+    name: str(r.name) ?? '(no name)',
+    clientId: str(r._customerid_value),
+    clientName: formatted(r, '_customerid_value') ?? '',
+    company: choice(COMPANY_CODES, r.cra0c_inzalodivision),
+    salesType: choice(SALES_TYPE_CODES, r.purchaseprocess),
+    state,
+    status,
+    ownerId: String(r._ownerid_value ?? ''),
+    ownerName: formatted(r, '_ownerid_value') ?? '',
+    forecast: num(r.estimatedvalue),
+    actual: num(r.actualvalue),
+    expectedCloseDate: toIsoDate(r.estimatedclosedate),
+    actualCloseDate: toIsoDate(r.actualclosedate),
+    proposalDeadline: toIsoDate(r.cra0c_proposalsubmissiondeadline),
+    rating: choice(RATING_CODES, r.opportunityratingcode),
+    description: str(r.description),
+    createdOn: toIsoDate(r.createdon) ?? '',
+  };
+}
+
+/** The body for creating or updating an opportunity. Nulls clear a column on update. */
+export function opportunityBody(d: OpportunityDraft): Row {
+  return {
+    name: d.name.trim(),
+    ...(d.clientId ? { 'customerid_account@odata.bind': `/accounts(${d.clientId})` } : {}),
+    cra0c_inzalodivision: d.company ? codeFor(COMPANY_CODES, d.company) : null,
+    purchaseprocess: d.salesType ? codeFor(SALES_TYPE_CODES, d.salesType) : null,
+    estimatedvalue: d.forecast,
+    estimatedclosedate: d.expectedCloseDate,
+    cra0c_proposalsubmissiondeadline: d.proposalDeadline,
+    opportunityratingcode: d.rating ? codeFor(RATING_CODES, d.rating) : null,
+    description: d.description.trim() || null,
+    statuscode: d.status === 'On Hold' ? 2 : 1,
+  };
+}
+
+export function mapAccount(r: Row): Account {
+  return {
+    id: String(r.accountid),
+    name: str(r.name) ?? '(no name)',
+    province: str(r.address1_stateorprovince),
+    level: null,
+    demarcationCode: str(r.cra0c_dermacationcode),
+  };
+}
+
+export function mapContact(r: Row): Contact {
+  return {
+    id: String(r.contactid),
+    fullName: str(r.fullname) ?? '(no name)',
+    jobTitle: str(r.jobtitle),
+    accountId: str(r._parentcustomerid_value),
+    phone: str(r.telephone1),
+    email: str(r.emailaddress1),
+  };
+}
+
+const APPOINTMENT_STATE: Record<number, Activity['state']> = { 0: 'Open', 1: 'Completed', 2: 'Canceled', 3: 'Scheduled' };
+
+export function mapAppointment(r: Row): Activity {
+  return {
+    id: String(r.activityid),
+    kind: 'Appointment',
+    subject: str(r.subject) ?? '(no subject)',
+    location: str(r.location),
+    start: String(r.scheduledstart ?? ''),
+    end: str(r.scheduledend),
+    ownerId: String(r._ownerid_value ?? ''),
+    ownerName: formatted(r, '_ownerid_value') ?? '',
+    regardingId: str(r._regardingobjectid_value),
+    regardingName: formatted(r, '_regardingobjectid_value'),
+    state: choice(APPOINTMENT_STATE, r.statecode) ?? 'Open',
+  };
+}

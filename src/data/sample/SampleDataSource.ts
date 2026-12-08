@@ -1,0 +1,153 @@
+import { COMPANIES, SALES_TYPES } from '../../domain/choices';
+import { todayInSouthAfrica } from '../../domain/dates';
+import type { Account, Activity, Company, Contact, IsoDate, Opportunity, Person } from '../../domain/types';
+import type { OpportunityDraft } from '../../domain/validation';
+import type { CloseRequest, DataSource } from '../DataSource';
+
+// Fictional sample data. Municipality names are real (agreed); every person,
+// amount and deal is made up. Nothing here comes from the live CRM.
+
+const PEOPLE: Person[] = [
+  { id: 'u1', name: 'Thandi Naidoo' }, { id: 'u2', name: 'Lerato Mokoena' }, { id: 'u3', name: 'Johan Pretorius' },
+  { id: 'u4', name: 'Karin van Wyk' }, { id: 'u5', name: 'Andre Botha' }, { id: 'u6', name: 'Bongani Zulu' }, { id: 'u7', name: 'Nadia Jacobs' },
+];
+
+const MUNICIPALITIES: [string, string, Account['level']][] = [
+  ['Great Kei Local Municipality', 'Eastern Cape', 'Local'], ['Enoch Mgijima Local Municipality', 'Eastern Cape', 'Local'],
+  ['Senqu Local Municipality', 'Eastern Cape', 'Local'], ['Umzimvubu Local Municipality', 'Eastern Cape', 'Local'],
+  ['Buffalo City Metropolitan Municipality', 'Eastern Cape', 'Metro'], ['Amathole District Municipality', 'Eastern Cape', 'District'],
+  ['Tokologo Local Municipality', 'Free State', 'Local'], ['Mangaung Metropolitan Municipality', 'Free State', 'Metro'],
+  ['Matjhabeng Local Municipality', 'Free State', 'Local'], ['City of Ekurhuleni Metropolitan Municipality', 'Gauteng', 'Metro'],
+  ['Emfuleni Local Municipality', 'Gauteng', 'Local'], ['Msunduzi Local Municipality', 'KwaZulu-Natal', 'Local'],
+  ['uMhlathuze Local Municipality', 'KwaZulu-Natal', 'Local'], ['Newcastle Local Municipality', 'KwaZulu-Natal', 'Local'],
+  ['Polokwane Local Municipality', 'Limpopo', 'Local'], ['Thulamela Local Municipality', 'Limpopo', 'Local'],
+  ['City of Mbombela Local Municipality', 'Mpumalanga', 'Local'], ['Steve Tshwete Local Municipality', 'Mpumalanga', 'Local'],
+  ['Rustenburg Local Municipality', 'North West', 'Local'], ['JB Marks Local Municipality', 'North West', 'Local'],
+  ['Sol Plaatje Local Municipality', 'Northern Cape', 'Local'], ['Dawid Kruiper Local Municipality', 'Northern Cape', 'Local'],
+  ['Drakenstein Local Municipality', 'Western Cape', 'Local'], ['George Local Municipality', 'Western Cape', 'Local'],
+];
+
+const DEALS = ['Billing system upgrade', 'Support SLA renewal', 'Asset verification', 'Hosted server', 'Financial system rollout',
+  'Data centre support', 'Smart metering pilot', 'Licence renewal', 'Payroll service', 'Network refresh', 'Indigent register', 'Training programme'];
+
+/** A small seeded random generator, so the sample data is the same on every load. */
+function rng(seed: number) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+}
+
+function addDays(iso: IsoDate, days: number): IsoDate {
+  return new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+function endOfMonthOffset(today: IsoDate, monthOffset: number): IsoDate {
+  const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7)) - 1 + monthOffset;
+  return new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
+}
+
+export function buildSampleData(today: IsoDate, seed = 42) {
+  const r = rng(seed);
+  const pick = <T,>(a: readonly T[]) => a[Math.floor(r() * a.length)];
+  const accounts: Account[] = MUNICIPALITIES.map(([name, province, level], i) => ({ id: `a${i + 1}`, name, province, level, demarcationCode: null }));
+  const contacts: Contact[] = accounts.flatMap((a, i) => [
+    { id: `c${i}m`, fullName: `Contact ${i + 1}A`, jobTitle: 'Municipal Manager', accountId: a.id, phone: '000 000 0000', email: `mm${i + 1}@example.org` },
+    { id: `c${i}f`, fullName: `Contact ${i + 1}B`, jobTitle: 'Chief Financial Officer', accountId: a.id, phone: '000 000 0000', email: `cfo${i + 1}@example.org` },
+  ]);
+  const opportunities: Opportunity[] = [];
+  for (let i = 0; i < 140; i++) {
+    const acc = pick(accounts), owner = pick(PEOPLE);
+    const company: Company = pick(COMPANIES);
+    const offset = Math.floor(r() * 16) - 11; // from 11 months ago to 4 months ahead
+    const expected = endOfMonthOffset(today, offset);
+    const forecast = Math.round((80_000 + r() * 3_500_000) / 1000) * 1000;
+    let state: Opportunity['state'] = 'Open', status: Opportunity['status'] = r() < 0.2 ? 'On Hold' : 'In Progress';
+    let actual: number | null = null, actualClose: IsoDate | null = null;
+    if (expected < today && r() < 0.8) {
+      const x = r();
+      actualClose = addDays(expected, Math.floor(r() * 40) - 25);
+      if (actualClose > today) actualClose = today;
+      if (x < 0.55) { state = 'Won'; status = 'Won'; actual = Math.round(forecast * (0.8 + r() * 0.35)); }
+      else if (x < 0.9) { state = 'Lost'; status = 'Out-Sold'; }
+      else { state = 'Lost'; status = 'Canceled'; }
+    }
+    const salesType = r() < 0.06 ? null : pick(SALES_TYPES);
+    opportunities.push({
+      id: `o${i + 1}`, name: `${acc.name.split(' ')[0]} ${pick(DEALS).toLowerCase()}`, clientId: acc.id, clientName: acc.name,
+      company, salesType, state, status, ownerId: owner.id, ownerName: owner.name,
+      forecast: r() < 0.04 ? null : forecast, actual, expectedCloseDate: r() < 0.03 ? null : expected, actualCloseDate: actualClose,
+      proposalDeadline: salesType && ['Tender', 'Client RFP', 'Direct RFP'].includes(salesType) ? addDays(expected, -30) : null,
+      rating: pick(['Hot', 'Warm', 'Cold', null] as const), description: null, createdOn: addDays(expected, -90),
+    });
+  }
+  const activities: Activity[] = [];
+  for (let d = -20; d <= 30; d++) {
+    const day = addDays(today, d);
+    const dow = new Date(`${day}T00:00:00Z`).getUTCDay();
+    if (dow === 0 || dow === 6) continue;
+    const n = Math.floor(r() * 4);
+    for (let k = 0; k < n; k++) {
+      const owner = pick(PEOPLE), acc = pick(accounts), hour = 8 + Math.floor(r() * 8);
+      activities.push({
+        id: `act${activities.length + 1}`, kind: 'Appointment', subject: pick(['Meeting with the CFO', 'Site visit', 'Proposal presentation', 'Contract review']),
+        location: acc.name, start: `${day}T${String(hour).padStart(2, '0')}:00:00+02:00`, end: `${day}T${String(hour + 1).padStart(2, '0')}:00:00+02:00`,
+        ownerId: owner.id, ownerName: owner.name, regardingId: acc.id, regardingName: acc.name, state: d < 0 ? 'Completed' : 'Scheduled',
+      });
+    }
+  }
+  return { people: PEOPLE, accounts, contacts, opportunities, activities };
+}
+
+/** Serves fictional data from memory. Changes last until the page is reloaded. */
+export class SampleDataSource implements DataSource {
+  readonly kind = 'sample' as const;
+  private readonly data: ReturnType<typeof buildSampleData>;
+  private nextId = 1000;
+
+  constructor(private readonly today: IsoDate = todayInSouthAfrica(), private readonly me: Person = PEOPLE[0]) {
+    this.data = buildSampleData(today);
+  }
+
+  async currentUser() { return this.me; }
+  async listOpportunities() { return this.data.opportunities.map((o) => ({ ...o })); }
+  async listAccounts() { return [...this.data.accounts]; }
+  async listContacts() { return [...this.data.contacts]; }
+  async listActivities(from: IsoDate, to: IsoDate) {
+    return this.data.activities.filter((a) => a.start.slice(0, 10) >= from && a.start.slice(0, 10) < to);
+  }
+
+  async createOpportunity(d: OpportunityDraft): Promise<Opportunity> {
+    const acc = this.data.accounts.find((a) => a.id === d.clientId);
+    const o: Opportunity = {
+      id: `o${this.nextId++}`, name: d.name.trim(), clientId: d.clientId, clientName: acc?.name ?? '', company: d.company, salesType: d.salesType,
+      state: 'Open', status: d.status, ownerId: this.me.id, ownerName: this.me.name, forecast: d.forecast, actual: null,
+      expectedCloseDate: d.expectedCloseDate, actualCloseDate: null, proposalDeadline: d.proposalDeadline, rating: d.rating,
+      description: d.description.trim() || null, createdOn: this.today,
+    };
+    this.data.opportunities.unshift(o);
+    return { ...o };
+  }
+
+  async updateOpportunity(id: string, d: OpportunityDraft): Promise<Opportunity> {
+    const o = this.find(id);
+    const acc = this.data.accounts.find((a) => a.id === d.clientId);
+    Object.assign(o, {
+      name: d.name.trim(), clientId: d.clientId, clientName: acc?.name ?? o.clientName, company: d.company, salesType: d.salesType, status: d.status,
+      forecast: d.forecast, expectedCloseDate: d.expectedCloseDate, proposalDeadline: d.proposalDeadline, rating: d.rating, description: d.description.trim() || null,
+    });
+    return { ...o };
+  }
+
+  async closeOpportunity(id: string, req: CloseRequest): Promise<void> {
+    const o = this.find(id);
+    o.state = req.outcome === 'Won' ? 'Won' : 'Lost';
+    o.status = req.outcome;
+    o.actual = req.outcome === 'Won' ? req.finalPrice : null;
+    o.actualCloseDate = req.closeDate;
+  }
+
+  private find(id: string): Opportunity {
+    const o = this.data.opportunities.find((x) => x.id === id);
+    if (!o) throw new Error(`No opportunity ${id}`);
+    return o;
+  }
+}

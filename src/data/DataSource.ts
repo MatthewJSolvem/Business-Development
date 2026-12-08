@@ -1,0 +1,28 @@
+import type { Account, Activity, Contact, IsoDate, Opportunity, Person } from '../domain/types';
+import type { OpportunityDraft } from '../domain/validation';
+
+export interface CloseRequest {
+  outcome: 'Won' | 'Canceled' | 'Out-Sold';
+  /** Final price in rand: the actual amount when won, the winning price when lost. */
+  finalPrice: number;
+  closeDate: IsoDate;
+  /** Who won it, when lost. */
+  winner?: string;
+}
+
+/**
+ * Everything the screens read and write goes through this interface.
+ * SampleDataSource serves fictional data until the app registration is done;
+ * DataverseDataSource talks to the Dataverse Web API as the signed-in user.
+ */
+export interface DataSource {
+  readonly kind: 'sample' | 'dataverse';
+  currentUser(): Promise<Person>;
+  listOpportunities(): Promise<Opportunity[]>;
+  createOpportunity(draft: OpportunityDraft): Promise<Opportunity>;
+  updateOpportunity(id: string, draft: OpportunityDraft): Promise<Opportunity>;
+  closeOpportunity(id: string, req: CloseRequest): Promise<void>;
+  listAccounts(): Promise<Account[]>;
+  listContacts(): Promise<Contact[]>;
+  listActivities(from: IsoDate, to: IsoDate): Promise<Activity[]>;
+}

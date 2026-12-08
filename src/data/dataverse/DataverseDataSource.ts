@@ -1,0 +1,61 @@
+import type { Account, Activity, Contact, IsoDate, Opportunity, Person } from '../../domain/types';
+import type { OpportunityDraft } from '../../domain/validation';
+import type { CloseRequest, DataSource } from '../DataSource';
+import { DataverseClient } from './client';
+import {
+  ACCOUNT_COLUMNS, APPOINTMENT_COLUMNS, CONTACT_COLUMNS, OPPORTUNITY_COLUMNS,
+  mapAccount, mapAppointment, mapContact, mapOpportunity, opportunityBody,
+} from './mapping';
+
+const sel = (cols: readonly string[]) => cols.join(',');
+const OPP_SELECT = sel(OPPORTUNITY_COLUMNS);
+
+/** Reads and writes Dataverse as the signed-in user, so their security roles and the audit history apply. */
+export class DataverseDataSource implements DataSource {
+  readonly kind = 'dataverse' as const;
+  constructor(private readonly client: DataverseClient) {}
+
+  async currentUser(): Promise<Person> {
+    const who = await this.client.get<{ UserId: string }>('WhoAmI');
+    const user = await this.client.get<{ systemuserid: string; fullname: string }>(`systemusers(${who.UserId})?$select=systemuserid,fullname`);
+    return { id: user.systemuserid, name: user.fullname };
+  }
+
+  async listOpportunities(): Promise<Opportunity[]> {
+    return (await this.client.getAll(`opportunities?$select=${OPP_SELECT}&$orderby=estimatedclosedate desc`)).map(mapOpportunity);
+  }
+
+  async createOpportunity(draft: OpportunityDraft): Promise<Opportunity> {
+    return mapOpportunity(await this.client.create('opportunities', opportunityBody(draft), OPP_SELECT));
+  }
+
+  async updateOpportunity(id: string, draft: OpportunityDraft): Promise<Opportunity> {
+    return mapOpportunity(await this.client.update('opportunities', id, opportunityBody(draft), OPP_SELECT));
+  }
+
+  /** Closing goes through the WinOpportunity and LoseOpportunity actions, which write an opportunity close record. */
+  async closeOpportunity(id: string, req: CloseRequest): Promise<void> {
+    const close = {
+      subject: req.outcome === 'Won' ? 'Won' : `Lost (${req.outcome})`,
+      'opportunityid@odata.bind': `/opportunities(${id})`,
+      actualrevenue: req.finalPrice,
+      actualend: req.closeDate,
+      ...(req.winner ? { description: `Won by: ${req.winner}` } : {}),
+    };
+    if (req.outcome === 'Won') await this.client.action('WinOpportunity', { Status: 3, OpportunityClose: close });
+    else await this.client.action('LoseOpportunity', { Status: req.outcome === 'Canceled' ? 4 : 5, OpportunityClose: close });
+  }
+
+  async listAccounts(): Promise<Account[]> {
+    return (await this.client.getAll(`accounts?$select=${sel(ACCOUNT_COLUMNS)}&$filter=statecode eq 0&$orderby=name`)).map(mapAccount);
+  }
+
+  async listContacts(): Promise<Contact[]> {
+    return (await this.client.getAll(`contacts?$select=${sel(CONTACT_COLUMNS)}&$filter=statecode eq 0&$orderby=fullname`)).map(mapContact);
+  }
+
+  async listActivities(from: IsoDate, to: IsoDate): Promise<Activity[]> {
+    const filter = `scheduledstart ge ${from}T00:00:00Z and scheduledstart lt ${to}T00:00:00Z`;
+    return (await this.client.getAll(`appointments?$select=${sel(APPOINTMENT_COLUMNS)}&$filter=${encodeURIComponent(filter)}&$orderby=scheduledstart`)).map(mapAppointment);
+  }
+}

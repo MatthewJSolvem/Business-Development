@@ -1,0 +1,29 @@
+{
+  "@odata.context": "https://example.crm4.dynamics.com/api/data/v9.2/$metadata#opportunities(opportunityid,name)",
+  "value": [
+    {
+      "@odata.etag": "W/\"1001\"",
+      "opportunityid": "11111111-1111-1111-1111-111111111111",
+      "name": "Billing system upgrade",
+      "_customerid_value": "aaaaaaaa-0000-0000-0000-000000000001",
+      "_customerid_value@OData.Community.Display.V1.FormattedValue": "Great Kei Local Municipality",
+      "cra0c_inzalodivision": 484340003,
+      "cra0c_inzalodivision@OData.Community.Display.V1.FormattedValue": "Inzalo Pay",
+      "purchaseprocess": 484340002,
+      "purchaseprocess@OData.Community.Display.V1.FormattedValue": "Tender",
+      "statecode": 0,
+      "statuscode": 2,
+      "_ownerid_value": "bbbbbbbb-0000-0000-0000-000000000001",
+      "_ownerid_value@OData.Community.Display.V1.FormattedValue": "Sample Owner",
+      "estimatedvalue": 1240000,
+      "actualvalue": null,
+      "estimatedclosedate": "2027-01-31",
+      "actualclosedate": null,
+      "cra0c_proposalsubmissiondeadline": "2026-12-31T21:30:00Z",
+      "opportunityratingcode": 2,
+      "description": "",
+      "createdon": "2026-09-01T07:15:00Z"
+    }
+  ],
+  "@odata.nextLink": "https://example.crm4.dynamics.com/api/data/v9.2/opportunities?$skiptoken=page2"
+}
