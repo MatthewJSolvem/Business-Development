@@ -1,6 +1,8 @@
 import { COMPANIES, SALES_TYPES } from '../../domain/choices';
 import { todayInSouthAfrica } from '../../domain/dates';
-import type { Account, Activity, Company, Contact, IsoDate, Opportunity, Person } from '../../domain/types';
+import { rand, shortDate } from '../../domain/format';
+import { RESPONSES } from '../../domain/coldCalling';
+import type { Account, Activity, CallLog, CallReach, ChangeRecord, ColdCallTarget, Company, Contact, Contract, IsoDate, Opportunity, Person } from '../../domain/types';
 import type { OpportunityDraft } from '../../domain/validation';
 import type { CloseRequest, DataSource } from '../DataSource';
 
@@ -12,19 +14,19 @@ const PEOPLE: Person[] = [
   { id: 'u4', name: 'Karin van Wyk' }, { id: 'u5', name: 'Andre Botha' }, { id: 'u6', name: 'Bongani Zulu' }, { id: 'u7', name: 'Nadia Jacobs' },
 ];
 
-const MUNICIPALITIES: [string, string, Account['level']][] = [
-  ['Great Kei Local Municipality', 'Eastern Cape', 'Local'], ['Enoch Mgijima Local Municipality', 'Eastern Cape', 'Local'],
-  ['Senqu Local Municipality', 'Eastern Cape', 'Local'], ['Umzimvubu Local Municipality', 'Eastern Cape', 'Local'],
-  ['Buffalo City Metropolitan Municipality', 'Eastern Cape', 'Metro'], ['Amathole District Municipality', 'Eastern Cape', 'District'],
-  ['Tokologo Local Municipality', 'Free State', 'Local'], ['Mangaung Metropolitan Municipality', 'Free State', 'Metro'],
-  ['Matjhabeng Local Municipality', 'Free State', 'Local'], ['City of Ekurhuleni Metropolitan Municipality', 'Gauteng', 'Metro'],
-  ['Emfuleni Local Municipality', 'Gauteng', 'Local'], ['Msunduzi Local Municipality', 'KwaZulu-Natal', 'Local'],
-  ['uMhlathuze Local Municipality', 'KwaZulu-Natal', 'Local'], ['Newcastle Local Municipality', 'KwaZulu-Natal', 'Local'],
-  ['Polokwane Local Municipality', 'Limpopo', 'Local'], ['Thulamela Local Municipality', 'Limpopo', 'Local'],
-  ['City of Mbombela Local Municipality', 'Mpumalanga', 'Local'], ['Steve Tshwete Local Municipality', 'Mpumalanga', 'Local'],
-  ['Rustenburg Local Municipality', 'North West', 'Local'], ['JB Marks Local Municipality', 'North West', 'Local'],
-  ['Sol Plaatje Local Municipality', 'Northern Cape', 'Local'], ['Dawid Kruiper Local Municipality', 'Northern Cape', 'Local'],
-  ['Drakenstein Local Municipality', 'Western Cape', 'Local'], ['George Local Municipality', 'Western Cape', 'Local'],
+const MUNICIPALITIES: [string, string, Account['level'], number, number][] = [
+  ['Great Kei Local Municipality', 'Eastern Cape', 'Local', -32.58, 27.9], ['Enoch Mgijima Local Municipality', 'Eastern Cape', 'Local', -31.9, 26.88],
+  ['Senqu Local Municipality', 'Eastern Cape', 'Local', -30.71, 27.22], ['Umzimvubu Local Municipality', 'Eastern Cape', 'Local', -30.81, 29.37],
+  ['Buffalo City Metropolitan Municipality', 'Eastern Cape', 'Metro', -33.02, 27.91], ['Amathole District Municipality', 'Eastern Cape', 'District', -32.75, 27.45],
+  ['Tokologo Local Municipality', 'Free State', 'Local', -28.67, 25.76], ['Mangaung Metropolitan Municipality', 'Free State', 'Metro', -29.12, 26.21],
+  ['Matjhabeng Local Municipality', 'Free State', 'Local', -27.98, 26.73], ['City of Ekurhuleni Metropolitan Municipality', 'Gauteng', 'Metro', -26.22, 28.17],
+  ['Emfuleni Local Municipality', 'Gauteng', 'Local', -26.7, 27.84], ['Msunduzi Local Municipality', 'KwaZulu-Natal', 'Local', -29.6, 30.38],
+  ['uMhlathuze Local Municipality', 'KwaZulu-Natal', 'Local', -28.78, 32.04], ['Newcastle Local Municipality', 'KwaZulu-Natal', 'Local', -27.76, 29.93],
+  ['Polokwane Local Municipality', 'Limpopo', 'Local', -23.9, 29.45], ['Thulamela Local Municipality', 'Limpopo', 'Local', -22.95, 30.48],
+  ['City of Mbombela Local Municipality', 'Mpumalanga', 'Local', -25.47, 30.97], ['Steve Tshwete Local Municipality', 'Mpumalanga', 'Local', -25.77, 29.46],
+  ['Rustenburg Local Municipality', 'North West', 'Local', -25.67, 27.24], ['JB Marks Local Municipality', 'North West', 'Local', -26.71, 27.1],
+  ['Sol Plaatje Local Municipality', 'Northern Cape', 'Local', -28.74, 24.76], ['Dawid Kruiper Local Municipality', 'Northern Cape', 'Local', -28.45, 21.25],
+  ['Drakenstein Local Municipality', 'Western Cape', 'Local', -33.73, 18.97], ['George Local Municipality', 'Western Cape', 'Local', -33.96, 22.46],
 ];
 
 const DEALS = ['Billing system upgrade', 'Support SLA renewal', 'Asset verification', 'Hosted server', 'Financial system rollout',
@@ -48,7 +50,7 @@ function endOfMonthOffset(today: IsoDate, monthOffset: number): IsoDate {
 export function buildSampleData(today: IsoDate, seed = 42) {
   const r = rng(seed);
   const pick = <T,>(a: readonly T[]) => a[Math.floor(r() * a.length)];
-  const accounts: Account[] = MUNICIPALITIES.map(([name, province, level], i) => ({ id: `a${i + 1}`, name, province, level, demarcationCode: null }));
+  const accounts: Account[] = MUNICIPALITIES.map(([name, province, level, latitude, longitude], i) => ({ id: `a${i + 1}`, name, province, level, demarcationCode: null, latitude, longitude }));
   const contacts: Contact[] = accounts.flatMap((a, i) => [
     { id: `c${i}m`, fullName: `Contact ${i + 1}A`, jobTitle: 'Municipal Manager', accountId: a.id, phone: '000 000 0000', email: `mm${i + 1}@example.org` },
     { id: `c${i}f`, fullName: `Contact ${i + 1}B`, jobTitle: 'Chief Financial Officer', accountId: a.id, phone: '000 000 0000', email: `cfo${i + 1}@example.org` },
@@ -94,7 +96,65 @@ export function buildSampleData(today: IsoDate, seed = 42) {
       });
     }
   }
-  return { people: PEOPLE, accounts, contacts, opportunities, activities };
+  // Contracts: one per won SLA deal (three-year term), plus some ending soon so renewals show up.
+  const contracts: Contract[] = opportunities.filter((o) => o.status === 'Won' && o.salesType === 'SLA').map((o, i) => ({
+    id: `k${i + 1}`, name: `${o.clientName.split(' ')[0]} support SLA`, number: `CT-${1000 + i}`, clientId: o.clientId, clientName: o.clientName,
+    company: o.company, ownerId: o.ownerId, ownerName: o.ownerName, type: 'SLA', startDate: o.actualCloseDate, endDate: o.actualCloseDate ? addDays(o.actualCloseDate, 3 * 365) : null,
+    value: o.actual, status: 'Active' as const, sourceOpportunityId: o.id, renewalOpportunityId: null,
+  }));
+  const soon = [-20, -3, 12, 28, 45, 59, 75, 88, 120, 150, 175, 240];
+  soon.forEach((d, i) => {
+    const acc = accounts[(i * 5) % accounts.length], owner = PEOPLE[i % PEOPLE.length];
+    const end = addDays(today, d);
+    contracts.push({
+      id: `ks${i + 1}`, name: `${acc.name.split(' ')[0]} ${pick(['support SLA', 'licence', 'hosting'])}`, number: `CT-${2000 + i}`, clientId: acc.id, clientName: acc.name,
+      company: pick(COMPANIES), ownerId: owner.id, ownerName: owner.name, type: pick(['SLA', 'Licence', 'Hosting']), startDate: addDays(end, -3 * 365), endDate: end,
+      value: Math.round((150_000 + r() * 1_200_000) / 1000) * 1000,
+      status: d < 0 ? 'Due for renewal' : d < 60 ? (i % 2 ? 'Renewal in progress' : 'Due for renewal') : 'Active', sourceOpportunityId: null, renewalOpportunityId: null,
+    });
+  });
+  // Cold calling: every municipality is in the campaign; the ones the group already serves are marked and left out of the target.
+  const EXISTING = ['Great Kei', 'Enoch Mgijima', 'Senqu', 'Tokologo'];
+  const SUPPLIERS = ['Supplier A', 'Supplier B', 'Supplier C', null];
+  const targets: ColdCallTarget[] = accounts.map((a) => ({
+    accountId: a.id, municipality: a.name, province: a.province, level: a.level, incumbent: pick(SUPPLIERS),
+    existingClientGroup: EXISTING.some((e) => a.name.startsWith(e)) ? 'Inzalo' : null, nextStep: null, followUp: null, callerName: null,
+  }));
+  const calls: CallLog[] = [];
+  for (const t of targets.filter((x) => !x.existingClientGroup)) {
+    if (r() < 0.15) continue; // not called yet
+    const caller = pick(PEOPLE.slice(1));
+    t.callerName = caller.name;
+    const n = 1 + Math.floor(r() * 3);
+    let day = -Math.floor(10 + r() * 70);
+    for (let k = 0; k < n && day < 0; k++) {
+      const x = r(), reached: CallReach = x < 0.35 ? 'No answer' : x < 0.6 ? 'Gatekeeper' : 'Decision-maker';
+      const response = reached === 'Decision-maker' ? pick(RESPONSES) : reached === 'Gatekeeper' && r() < 0.5 ? 'Call back later' : null;
+      calls.push({ id: `call${calls.length + 1}`, accountId: t.accountId, date: addDays(today, day), callerId: caller.id, callerName: caller.name, reached, response });
+      t.nextStep = response === 'Interested - meeting booked' ? 'Hold the meeting' : response === 'Interested - send information' ? 'Send the brochure' : response === 'Call back later' || !response ? 'Call again' : null;
+      t.followUp = t.nextStep ? addDays(today, day + 14) : null;
+      day += 7 + Math.floor(r() * 21);
+    }
+  }
+  // Change log: recent edits to sample deals, newest first.
+  const FIELDS: [string, (o: Opportunity) => [string, string]][] = [
+    ['Forecast amount', (o) => [rand(o.forecast ?? 100_000), rand(Math.round((o.forecast ?? 100_000) * 1.1 / 1000) * 1000)]],
+    ['Expected close date', (o) => { const d = o.expectedCloseDate ?? today; return [shortDate(d), shortDate(addDays(d, 30))]; }],
+    ['Status', () => ['In Progress', 'On Hold']],
+  ];
+  const changes: ChangeRecord[] = [];
+  for (let i = 0; i < 60; i++) {
+    const o = pick(opportunities), who = pick(PEOPLE), x = r();
+    const when = `${addDays(today, -Math.floor(r() * 45))}T${String(8 + Math.floor(r() * 9)).padStart(2, '0')}:${String(Math.floor(r() * 60)).padStart(2, '0')}:00+02:00`;
+    if (x < 0.65) {
+      const [field, f] = pick(FIELDS), [before, after] = f(o);
+      changes.push({ id: `ch${i + 1}`, when, who: who.name, recordType: 'Opportunity', recordName: o.name, action: 'Edited', field, before, after });
+    } else if (x < 0.85) changes.push({ id: `ch${i + 1}`, when, who: who.name, recordType: 'Opportunity', recordName: o.name, action: 'Created', field: null, before: null, after: null });
+    else if (x < 0.95) changes.push({ id: `ch${i + 1}`, when, who: who.name, recordType: 'Opportunity', recordName: o.name, action: 'Closed', field: 'Status', before: 'In Progress', after: pick(['Won', 'Out-Sold']) });
+    else changes.push({ id: `ch${i + 1}`, when, who: who.name, recordType: 'Contact', recordName: `Contact ${1 + Math.floor(r() * 40)}A`, action: 'Edited', field: 'Phone', before: '000 000 0000', after: '000 000 0001' });
+  }
+  changes.sort((a, b) => (a.when < b.when ? 1 : -1));
+  return { people: PEOPLE, accounts, contacts, opportunities, activities, contracts, targets, calls, changes };
 }
 
 /** Serves fictional data from memory. Changes last until the page is reloaded. */
@@ -110,7 +170,10 @@ export class SampleDataSource implements DataSource {
   async currentUser() { return this.me; }
   async listOpportunities() { return this.data.opportunities.map((o) => ({ ...o })); }
   async listAccounts() { return [...this.data.accounts]; }
+  async listContracts() { return this.data.contracts.map((c) => ({ ...c })); }
   async listContacts() { return [...this.data.contacts]; }
+  async listColdCalling() { return { targets: this.data.targets.map((t) => ({ ...t })), calls: [...this.data.calls] }; }
+  async listChanges() { return [...this.data.changes]; }
   async listActivities(from: IsoDate, to: IsoDate) {
     return this.data.activities.filter((a) => a.start.slice(0, 10) >= from && a.start.slice(0, 10) < to);
   }

@@ -44,6 +44,8 @@ export interface Account {
   province: string | null;
   level: 'Metro' | 'District' | 'Local' | null;
   demarcationCode: string | null;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface Contact {
@@ -72,4 +74,65 @@ export interface Activity {
 export interface Person {
   id: string;
   name: string;
+}
+
+export type ContractStatus = 'Active' | 'Due for renewal' | 'Renewal in progress' | 'Renewed' | 'Not renewed' | 'Expired';
+
+/** A contract in the new Dataverse contract table (approved; columns proposed in the specification). */
+export interface Contract {
+  id: string;
+  name: string;
+  number: string | null;
+  clientId: string | null;
+  clientName: string;
+  company: Company | null;
+  ownerId: string;
+  ownerName: string;
+  type: string | null;
+  startDate: IsoDate | null;
+  endDate: IsoDate | null;
+  value: number | null;
+  status: ContractStatus;
+  sourceOpportunityId: string | null;
+  renewalOpportunityId: string | null;
+}
+
+export type CallReach = 'Decision-maker' | 'Gatekeeper' | 'No answer';
+export type CallResponse = 'Interested - meeting booked' | 'Interested - send information' | 'Call back later' | 'Not interested' | 'Already has a supplier';
+
+/** One municipality in the cold-calling campaign (one campaign only). */
+export interface ColdCallTarget {
+  accountId: string;
+  municipality: string;
+  province: string | null;
+  level: Account['level'];
+  incumbent: string | null;
+  /** Set when one of the group's companies already serves it; those are not targets. */
+  existingClientGroup: CompanyGroup | null;
+  nextStep: string | null;
+  followUp: IsoDate | null;
+  callerName: string | null;
+}
+
+export interface CallLog {
+  id: string;
+  accountId: string;
+  date: IsoDate;
+  callerId: string;
+  callerName: string;
+  reached: CallReach;
+  response: CallResponse | null;
+}
+
+/** One saved change, from the Dataverse audit history. */
+export interface ChangeRecord {
+  id: string;
+  when: string;
+  who: string;
+  recordType: 'Opportunity' | 'Account' | 'Contact' | 'Contract';
+  recordName: string;
+  action: 'Created' | 'Edited' | 'Closed' | 'Deleted';
+  field: string | null;
+  before: string | null;
+  after: string | null;
 }
