@@ -105,6 +105,27 @@ export async function runChecks(client: Pick<DataverseClient, 'get' | 'getAll'>,
     return [a.length ? 'pass' : 'warn', `${a.length} active accounts, ${c.length} active contacts; appointments readable (${ap.value.length} sampled).`];
   });
 
+  await check('Date fields the app saves', async () => {
+    const odd: string[] = [];
+    for (const col of ['estimatedclosedate', 'cra0c_proposalsubmissiondeadline']) {
+      const m = await get<{ Format: string | null; DateTimeBehavior: { Value: string } | null }>(
+        `EntityDefinitions(LogicalName='opportunity')/Attributes(LogicalName='${col}')/Microsoft.Dynamics.CRM.DateTimeAttributeMetadata?$select=Format,DateTimeBehavior`,
+      );
+      if (m.Format !== 'DateOnly' || m.DateTimeBehavior?.Value === 'UserLocal') odd.push(`${col} (${m.Format ?? '?'}, ${m.DateTimeBehavior?.Value ?? '?'})`);
+    }
+    return odd.length ? ['fail', `These are not date-only, so saving a date could shift it a day: ${odd.join(', ')}.`] : ['pass', 'Expected close date and proposal deadline are date-only.'];
+  });
+
+  await check('Your permission to save', async () => {
+    const res = await get<{ RolePrivileges: { PrivilegeName: string; Depth: string }[] }>(`systemusers(${userId})/Microsoft.Dynamics.CRM.RetrieveUserPrivileges()`);
+    const have = new Map(res.RolePrivileges.map((p) => [p.PrivilegeName, p.Depth]));
+    const need: [string, string][] = [['prvCreateOpportunity', 'create deals'], ['prvWriteOpportunity', 'edit and close deals'], ['prvCreateActivity', 'log and book activities'], ['prvAppendToOpportunity', 'file activities against deals'], ['prvAppendToAccount', 'link deals and activities to accounts']];
+    const missing = need.filter(([p]) => !have.has(p)).map(([, what]) => what);
+    const write = have.get('prvWriteOpportunity');
+    return missing.length ? ['fail', `Your roles don't let you ${missing.join(', ')}.`]
+      : ['pass', `You can create deals and log activities. You can edit ${write === 'Global' ? 'any deal' : write === 'Basic' ? 'only your own deals' : `deals at "${write}" level`}.`];
+  });
+
   await check('Cold-calling table', async () => {
     let names: Set<string>;
     try { names = await attributeNames(get, COLD_CALL.table); } catch { return ['warn', `The table ${COLD_CALL.table} doesn't exist yet, so Leads and cold calling stays empty.`]; }

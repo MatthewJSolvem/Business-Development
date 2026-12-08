@@ -63,7 +63,7 @@ describe('DataverseDataSource', () => {
     const { c, fetchImpl } = client([json(null, 204)]);
     await new DataverseDataSource(c).closeOpportunity('id-1', { outcome: 'Won', finalPrice: 100, closeDate: '2026-12-08' });
     expect(String(fetchImpl.mock.calls[0][0])).toMatch(/WinOpportunity$/);
-    expect(JSON.parse(String(fetchImpl.mock.calls[0][1]!.body))).toMatchObject({ Status: 3, OpportunityClose: { 'opportunityid@odata.bind': '/opportunities(id-1)', actualrevenue: 100 } });
+    expect(JSON.parse(String(fetchImpl.mock.calls[0][1]!.body))).toMatchObject({ Status: 3, OpportunityClose: { '@odata.type': 'Microsoft.Dynamics.CRM.opportunityclose', 'opportunityid@odata.bind': '/opportunities(id-1)', actualrevenue: 100, actualend: '2026-12-08T12:00:00+02:00' } });
   });
 
   it('closes an Out-Sold deal through LoseOpportunity with status 5', async () => {

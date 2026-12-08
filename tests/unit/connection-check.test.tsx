@@ -17,6 +17,7 @@ const options = (codes: Record<number, string>) => ({ OptionSet: { Options: Obje
 function fakeClient(overrides: Record<string, unknown> = {}) {
   const answers: [RegExp, unknown][] = [
     ...Object.entries(overrides).map(([k, v]) => [new RegExp(k), v] as [RegExp, unknown]),
+    [/RetrieveUserPrivileges/, { RolePrivileges: ['prvCreateOpportunity', 'prvWriteOpportunity', 'prvCreateActivity', 'prvAppendToOpportunity', 'prvAppendToAccount'].map((n) => ({ PrivilegeName: n, Depth: 'Basic' })) }],
     [/^WhoAmI$/, { UserId: '00000000-0000-0000-0000-000000000001' }],
     [/systemuserroles_association/, { value: [{ name: 'Salesperson' }] }],
     [/^systemusers\(/, { fullname: 'Test User' }],
@@ -31,8 +32,10 @@ function fakeClient(overrides: Record<string, unknown> = {}) {
     [/^opportunities\?/, { value: [{ opportunityid: 'o1', name: 'Deal', statecode: 0, statuscode: 1, cra0c_inzalodivision: Number(Object.keys(COMPANY_CODES)[0]) }] }],
     [/^appointments\?/, { value: [{}] }],
     [/^organizations\?/, { value: [{ isauditenabled: false }] }],
+    [/DateTimeAttributeMetadata/, { Format: 'DateOnly', DateTimeBehavior: { Value: 'DateOnly' } }],
+    [/^EntityDefinitions\(LogicalName='cra0c_coldcalltarget'\)/, new Error('404 not found')],
   ];
-  const find = (path: string) => { const a = answers.find(([re]) => re.test(path)); if (!a) throw new Error(`unexpected ${path}`); return a[1]; };
+  const find = (path: string) => { const a = answers.find(([re]) => re.test(path)); if (!a) throw new Error(`unexpected ${path}`); if (a[1] instanceof Error) throw a[1]; return a[1]; };
   return {
     get: async (path: string) => find(path),
     getAll: async (path: string) => (/^opportunities/.test(path) ? [{}, {}] : /^accounts/.test(path) ? [{}, {}, {}] : [{}]),
@@ -43,10 +46,13 @@ describe('Connection check (read-only)', () => {
   it('passes on a healthy environment and warns about auditing and admin role', async () => {
     const r = await runChecks(fakeClient(), ['System Administrator']);
     expect(r.filter((x) => x.status === 'fail')).toEqual([]);
+    expect(r.find((x) => x.name === 'Cold-calling table')?.status).toBe('warn');
     expect(r.find((x) => x.name === 'Sign in to Dataverse')?.detail).toBe('Signed in as Test User.');
     expect(r.find((x) => x.name === 'Your security roles')?.status).toBe('warn');
     expect(r.find((x) => x.name.startsWith('Auditing'))?.status).toBe('warn');
     expect(r.find((x) => x.name === 'Read opportunities')?.detail).toMatch(/^2 open deals/);
+    expect(r.find((x) => x.name === 'Your permission to save')?.detail).toMatch(/only your own deals/);
+    expect(r.find((x) => x.name === 'Date fields the app saves')?.status).toBe('pass');
   });
 
   it('reports a missing column and a renamed choice value', async () => {

@@ -41,4 +41,4 @@ municipality page, Activity calendar, Opportunity map, Leads and cold calling, a
 and roles). Still to come: the live Dataverse reads for contracts, cold calling and the change log
 once those tables and columns are agreed.
 
-See [docs/testing.md](docs/testing.md) for the tests, including the checks to run once Dataverse is connected.
+See [docs/go-live.md](docs/go-live.md) for turning on saving, and [docs/testing.md](docs/testing.md) for the tests, including the checks to run once Dataverse is connected.
