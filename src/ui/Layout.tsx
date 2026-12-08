@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useData } from '../app/data';
 import { archive, archivedIds, noticesFor } from '../app/notifications';
 import { rand } from '../domain/format';
+import { LogActivitySheet } from './LogActivity';
 
 const MAIN: [string, string][] = [
   ['/sales', 'Sales summary'], ['/trends', 'Trends'], ['/opportunities', 'Opportunities'], ['/managers', 'Manager performance'],
@@ -15,10 +16,10 @@ const link = ([to, label]: [string, string]) => (
   <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'nav active' : 'nav')}>{label}</NavLink>
 );
 
-function Sidebar() {
+function Sidebar({ open }: { open: boolean }) {
   const { source } = useData();
   return (
-    <nav aria-label="Main" className="side">
+    <nav aria-label="Main" id="side" className={open ? 'side open' : 'side'}>
       <div className="brand"><div className="brand-mark" aria-hidden>G</div><div><strong>Group CRM</strong><div className="lbl">{source.kind === 'sample' ? 'Sample data' : 'Live data'}</div></div></div>
       <NavLink to="/" end className={({ isActive }) => (isActive ? 'nav home active' : 'nav home')}>My day</NavLink>
       <div role="separator" className="sep" />
@@ -97,17 +98,38 @@ function Bell() {
   );
 }
 
+const TABS: [string, string][] = [['/', 'My day'], ['/opportunities', 'Deals'], ['/calendar', 'Calendar']];
+
 export function Layout({ children }: { children: ReactNode }) {
   const { me, error, loading } = useData();
+  const [menu, setMenu] = useState(false);
+  const [logging, setLogging] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => setMenu(false), [pathname]);
+  useEffect(() => { if (!saved) return; const t = setTimeout(() => setSaved(false), 3000); return () => clearTimeout(t); }, [saved]);
   const initials = me?.name.split(' ').map((w) => w[0]).slice(0, 2).join('') ?? '';
   return (
     <div className="app">
-      <Sidebar />
+      <Sidebar open={menu} />
+      {menu && <div className="scrim" onClick={() => setMenu(false)} />}
       <main>
-        <div className="topbar"><Search /><Bell /><div className="avatar" title={me?.name}>{initials}</div></div>
+        <div className="topbar">
+          <button className="iconbtn phone-only" aria-label="Menu" aria-controls="side" aria-expanded={menu} onClick={() => setMenu(!menu)}>☰</button>
+          <Search /><Bell /><div className="avatar desk-only" title={me?.name}>{initials}</div>
+        </div>
         {error && <div className="notice" role="alert">Could not load data: {error}</div>}
+        {saved && <div className="notice ok" role="status">Activity saved.</div>}
         {loading ? <p className="lbl">Loading…</p> : children}
       </main>
+      <div className="phonebar phone-only">
+        <button className="btn big" onClick={() => setLogging(true)}>+ Log a visit or call</button>
+        <nav aria-label="Phone">
+          {TABS.map(([to, l]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>{l}</NavLink>)}
+          <button className="tab" onClick={() => setMenu(true)}>More</button>
+        </nav>
+      </div>
+      {logging && <LogActivitySheet onClose={(ok) => { setLogging(false); if (ok) setSaved(true); }} />}
     </div>
   );
 }

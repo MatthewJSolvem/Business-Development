@@ -40,3 +40,34 @@ describe('building the body for Dataverse', () => {
     });
   });
 });
+
+describe('appointment times', () => {
+  it('shows Dataverse UTC times in South African time, keeping the right day', async () => {
+    const { toSast, mapAppointment } = await import('../../src/data/dataverse/mapping');
+    expect(toSast('2026-12-08T07:00:00Z')).toBe('2026-12-08T09:00:00+02:00');
+    expect(toSast('2026-12-31T22:30:00Z')).toBe('2027-01-01T00:30:00+02:00');
+    expect(toSast(null)).toBeNull();
+    expect(mapAppointment({ activityid: 'a', scheduledstart: '2026-12-08T12:00:00Z', statecode: 0 }).start.slice(11, 16)).toBe('14:00');
+  });
+});
+
+describe('logging an activity from a phone', () => {
+  it('files a visit against the deal, marks it done, and books the follow-up at 09:00', async () => {
+    const { logActivityRecords } = await import('../../src/data/dataverse/mapping');
+    const recs = logActivityRecords({ kind: 'Visit', accountId: 'acc1', opportunityId: 'opp1', note: 'Met the CFO\nmore', followUp: '2026-12-15' }, 'Great Kei Local Municipality', '2026-12-08T10:00:00Z');
+    expect(recs).toHaveLength(2);
+    expect(recs[0].entitySet).toBe('appointments');
+    expect(recs[0].body).toMatchObject({ subject: 'Visit: Met the CFO', 'regardingobjectid_opportunity_appointment@odata.bind': '/opportunities(opp1)' });
+    expect(recs[0].complete).toEqual({ statecode: 1, statuscode: 3 });
+    expect(recs[1].body).toMatchObject({ subject: 'Follow up: Great Kei Local Municipality', scheduledstart: '2026-12-15T09:00:00+02:00' });
+    expect(recs[1].complete).toBeNull();
+  });
+
+  it('logs a call as a completed phone call against the account', async () => {
+    const { logActivityRecords } = await import('../../src/data/dataverse/mapping');
+    const [r] = logActivityRecords({ kind: 'Call', accountId: 'acc1', opportunityId: null, note: 'No answer', followUp: null }, 'X', '2026-12-08T10:00:00Z');
+    expect(r.entitySet).toBe('phonecalls');
+    expect(r.body).toMatchObject({ 'regardingobjectid_account_phonecall@odata.bind': '/accounts(acc1)', directioncode: true });
+    expect(r.complete).toEqual({ statecode: 1, statuscode: 2 });
+  });
+});

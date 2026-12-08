@@ -30,6 +30,17 @@ run('Dataverse schema matches what the platform expects', () => {
   });
 
   it.each([
+    ['appointment', ['regardingobjectid_account_appointment', 'regardingobjectid_opportunity_appointment']],
+    ['phonecall', ['regardingobjectid_account_phonecall', 'regardingobjectid_opportunity_phonecall']],
+  ] as const)('logging from a phone can file a %s against an account or a deal', async (table, navs) => {
+    const res = await client.get<{ value: { ReferencingEntityNavigationPropertyName: string }[] }>(
+      `EntityDefinitions(LogicalName='${table}')/ManyToOneRelationships?$select=ReferencingEntityNavigationPropertyName`,
+    );
+    const names = new Set(res.value.map((r) => r.ReferencingEntityNavigationPropertyName));
+    expect(navs.filter((n) => !names.has(n))).toEqual([]);
+  });
+
+  it.each([
     ['purchaseprocess', SALES_TYPE_CODES, 'PicklistAttributeMetadata'],
     ['cra0c_inzalodivision', COMPANY_CODES, 'PicklistAttributeMetadata'],
     ['opportunityratingcode', RATING_CODES, 'PicklistAttributeMetadata'],
