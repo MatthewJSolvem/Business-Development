@@ -41,10 +41,11 @@ export class DataverseDataSource implements DataSource {
   /** Closing goes through the WinOpportunity and LoseOpportunity actions, which write an opportunity close record. */
   async closeOpportunity(id: string, req: CloseRequest): Promise<void> {
     const close = {
+      '@odata.type': 'Microsoft.Dynamics.CRM.opportunityclose',
       subject: req.outcome === 'Won' ? 'Won' : `Lost (${req.outcome})`,
       'opportunityid@odata.bind': `/opportunities(${id})`,
       actualrevenue: req.finalPrice,
-      actualend: req.closeDate,
+      actualend: `${req.closeDate}T12:00:00+02:00`, // a date-time column: midday SA time keeps the day in every time zone
       ...(req.winner ? { description: `Won by: ${req.winner}` } : {}),
     };
     if (req.outcome === 'Won') await this.client.action('WinOpportunity', { Status: 3, OpportunityClose: close });
