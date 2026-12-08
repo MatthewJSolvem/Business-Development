@@ -1,12 +1,12 @@
 import type { Account, Activity, Contact, CallLog, ChangeRecord, ColdCallTarget, Contract, IsoDate, Opportunity, Person } from '../../domain/types';
 import type { OpportunityDraft } from '../../domain/validation';
 import type { CloseRequest, DataSource } from '../DataSource';
-import type { LogActivityRequest } from '../../domain/activityLog';
+import type { LogActivityRequest, PlanActivityRequest } from '../../domain/activityLog';
 import { hasAdminRole } from '../../domain/permissions';
 import { DataverseClient } from './client';
 import {
   ACCOUNT_COLUMNS, APPOINTMENT_COLUMNS, CONTACT_COLUMNS, OPPORTUNITY_COLUMNS,
-  logActivityRecords, mapAccount, mapAppointment, mapContact, mapOpportunity, opportunityBody,
+  logActivityRecords, planActivityBody, mapAccount, mapAppointment, mapContact, mapOpportunity, opportunityBody,
 } from './mapping';
 
 const sel = (cols: readonly string[]) => cols.join(',');
@@ -78,6 +78,11 @@ export class DataverseDataSource implements DataSource {
       }
     }
     return created;
+  }
+
+  async planActivity(req: PlanActivityRequest): Promise<Activity> {
+    const account = await this.client.get<{ name: string }>(`accounts(${req.accountId})?$select=name`);
+    return mapAppointment(await this.client.create('appointments', planActivityBody(req, account.name), sel(APPOINTMENT_COLUMNS)));
   }
 
   async listContracts(): Promise<Contract[]> {

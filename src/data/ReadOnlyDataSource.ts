@@ -1,4 +1,4 @@
-import type { LogActivityRequest } from '../domain/activityLog';
+import type { LogActivityRequest, PlanActivityRequest } from '../domain/activityLog';
 import type { IsoDate } from '../domain/types';
 import type { OpportunityDraft } from '../domain/validation';
 import type { CloseRequest, DataSource } from './DataSource';
@@ -23,4 +23,5 @@ export class ReadOnlyDataSource implements DataSource {
   async updateOpportunity(_id: string, _d: OpportunityDraft): Promise<never> { this.refuse(); }
   async closeOpportunity(_id: string, _r: CloseRequest): Promise<never> { this.refuse(); }
   async logActivity(_r: LogActivityRequest): Promise<never> { this.refuse(); }
+  async planActivity(_r: PlanActivityRequest): Promise<never> { this.refuse(); }
 }

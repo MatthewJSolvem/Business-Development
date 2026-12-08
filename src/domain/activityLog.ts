@@ -27,3 +27,29 @@ export function logSubject(r: Pick<LogActivityRequest, 'kind' | 'note'>): string
   const first = r.note.trim().split('\n')[0];
   return `${r.kind}: ${first.length > 80 ? `${first.slice(0, 77)}...` : first}`;
 }
+
+/** A visit, call or meeting booked ahead from the Activity calendar. It is saved as an appointment so it shows in the calendar. */
+export interface PlanActivityRequest {
+  kind: LogKind;
+  subject: string;
+  accountId: string;
+  opportunityId: string | null;
+  date: IsoDate;
+  /** "HH:MM", South African time. */
+  start: string;
+  end: string;
+  /** Empty means the account's name. */
+  location: string;
+  note: string;
+}
+
+export function validatePlan(r: PlanActivityRequest, today: IsoDate): Partial<Record<keyof PlanActivityRequest, string>> {
+  const e: Partial<Record<keyof PlanActivityRequest, string>> = {};
+  if (!r.subject.trim()) e.subject = 'Say what it is about.';
+  if (!r.accountId) e.accountId = 'Choose the municipality or account.';
+  if (!r.date) e.date = 'Choose a date.';
+  else if (r.date < today) e.date = 'The date has passed. Use "Log a visit or call" for something that already happened.';
+  if (!/^\d{2}:\d{2}$/.test(r.start)) e.start = 'Choose a start time.';
+  if (!/^\d{2}:\d{2}$/.test(r.end) || r.end <= r.start) e.end = 'The end must be after the start.';
+  return e;
+}

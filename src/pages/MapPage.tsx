@@ -1,3 +1,4 @@
+import { locate } from '../domain/locate';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../app/data';
@@ -21,6 +22,8 @@ export function MapPage() {
   const [province, setProvince] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const byId = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
+  // Address coordinates when the account has them, otherwise the centre of its municipality.
+  const places = useMemo(() => new Map(accounts.flatMap((a) => { const p = locate(a); return p ? [[a.id, p] as const] : []; })), [accounts]);
 
   const deals = opportunities.filter((o) => {
     const g = groupOf(o.company);
@@ -29,18 +32,19 @@ export function MapPage() {
     const open = o.state === 'Open';
     return (show !== 'In progress' && won) || (show !== 'Won' && open);
   });
-  const located = deals.filter((o) => { const a = byId.get(o.clientId ?? ''); return a?.latitude != null && a?.longitude != null; });
+  const located = deals.filter((o) => places.has(o.clientId ?? ''));
   const seen = new Map<string, number>();
   const pins = located.map((o) => {
-    const a = byId.get(o.clientId!)!, p = project(a.latitude!, a.longitude!);
+    const a = byId.get(o.clientId!)!, where = places.get(a.id)!, p = project(where.lat, where.lon);
     const n = seen.get(a.id) ?? 0; seen.set(a.id, n + 1);
     const ang = n * 2.4, rad = n ? 6 + 3 * Math.sqrt(n) : 0;
     return { o, a, x: p.x + rad * Math.cos(ang), y: p.y + rad * Math.sin(ang), colour: GROUP_COLOURS[groupOf(o.company)!], won: o.status === 'Won' };
   });
   const sel = pins.find((p) => p.o.id === picked) ?? null;
-  const prov = (name: string) => located.filter((o) => byId.get(o.clientId!)!.province === name);
+  const prov = (name: string) => located.filter((o) => places.get(o.clientId!)!.province === name);
   const toggleGroup = (g: CompanyGroup) => setGroups((s) => { const x = new Set(s); if (x.has(g)) x.delete(g); else x.add(g); return x; });
   const unplaced = deals.length - located.length;
+  const missing = [...new Set(deals.filter((o) => !places.has(o.clientId ?? '')).map((o) => o.clientName || 'no client'))].sort();
 
   return (
     <>
@@ -64,7 +68,7 @@ export function MapPage() {
             ))}
             {PROVINCES.map((p) => <text key={p.code} x={p.lx} y={p.ly} textAnchor="middle" fontSize={p.code === 'GP' ? 12 : 15} fontWeight={600} fill="#475569" pointerEvents="none">{p.code}</text>)}
             {pins.map((p) => (
-              <g key={p.o.id} transform={`translate(${p.x},${p.y})`} style={{ cursor: 'pointer' }} onClick={() => setPicked(p.o.id)} role="button" aria-label={`${p.o.name}, ${p.a.name}, ${p.won ? 'won' : 'in progress'}`} opacity={province && p.a.province !== province ? 0.25 : 1}>
+              <g key={p.o.id} transform={`translate(${p.x},${p.y})`} style={{ cursor: 'pointer' }} onClick={() => setPicked(p.o.id)} role="button" aria-label={`${p.o.name}, ${p.a.name}, ${p.won ? 'won' : 'in progress'}`} opacity={province && places.get(p.a.id)?.province !== province ? 0.25 : 1}>
                 <path d="M0 0 C -4 -7 -9 -11 -9 -17 A9 9 0 1 1 9 -17 C 9 -11 4 -7 0 0 Z" fill={p.won ? p.colour : '#fff'} stroke={p.colour} strokeWidth={2.5} />
                 <circle cy={-17} r={3.2} fill={p.won ? '#fff' : p.colour} />
                 <title>{`${p.o.name} · ${p.a.name}`}</title>
@@ -79,7 +83,7 @@ export function MapPage() {
               <Link to={`/opportunities?open=${sel.o.id}`}>Open opportunity</Link>
             </div>
           )}
-          <p className="lbl" style={{ margin: '8px 0 0' }}>Filled pin = won in the chosen months · hollow pin = in progress. Click a province to highlight it.{unplaced > 0 && ` ${unplaced} deals have no location on their client and are not shown.`}</p>
+          <p className="lbl" style={{ margin: '8px 0 0' }}>Filled pin = won in the chosen months · hollow pin = in progress. Click a province to highlight it.{unplaced > 0 && ` ${unplaced} deals are not shown because their client isn't a municipality the map recognises (${missing.slice(0, 5).join(', ')}${missing.length > 5 ? ` and ${missing.length - 5} more` : ''}).`}</p>
         </div>
         <aside className="card flush" style={{ flex: '1 0 400px' }}>
           <table style={{ whiteSpace: 'nowrap' }}>
