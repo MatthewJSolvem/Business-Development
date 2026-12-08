@@ -74,6 +74,8 @@ export interface Activity {
 export interface Person {
   id: string;
   name: string;
+  /** Admins can edit and close other people's opportunities. */
+  isAdmin?: boolean;
 }
 
 export type ContractStatus = 'Active' | 'Due for renewal' | 'Renewal in progress' | 'Renewed' | 'Not renewed' | 'Expired';

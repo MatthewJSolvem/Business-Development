@@ -1,3 +1,4 @@
+import { canEdit } from '../domain/permissions';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useData } from '../app/data';
@@ -27,7 +28,7 @@ export function Opportunities() {
   ), [opportunities, state, group, mineOnly, text, me]);
   const total = list.reduce((t, o) => t + (o.forecast ?? 0), 0);
   const sel = opportunities.find((o) => o.id === selectedId) ?? null;
-  const isOwner = !!sel && sel.ownerId === me?.id;
+  const isOwner = !!sel && canEdit(sel, me);
   const select = (o: Opportunity | null) => { setClosing(false); setParams(o ? { open: o.id } : {}); };
 
   return (
@@ -74,7 +75,7 @@ export function Opportunities() {
                 <button className="btn" onClick={() => setClosing(true)}>Close as won or lost</button>
               </div>
             )}
-            {sel.state === 'Open' && !isOwner && <p className="lbl">Only the owner, {sel.ownerName}, can edit or close this opportunity.</p>}
+            {sel.state === 'Open' && !isOwner && <p className="lbl">Only the owner, {sel.ownerName}, or an admin can edit or close this opportunity.</p>}
             {closing && <CloseForm opportunity={sel} onDone={() => setClosing(false)} />}
           </aside>
         )}

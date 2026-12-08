@@ -28,6 +28,7 @@ Settings › Secrets and variables › Actions › **Variables** (these are not 
 | `TENANT_ID` | Directory (tenant) ID |
 | `CLIENT_ID` | Application (client) ID of the registration |
 | `DATAVERSE_URL` | Environment URL, for example `https://<org>.crm4.dynamics.com` |
+| `ADMIN_ROLES` | Dataverse security roles whose holders are CRM admins, comma separated. Admins can edit and close anyone's opportunities. Only roles given to the user directly count, not roles that come through a team. |
 
 Run the readiness checks in [testing.md](testing.md) against the sandbox **before** setting `DATA_SOURCE`.
 

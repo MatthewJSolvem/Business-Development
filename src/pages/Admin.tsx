@@ -67,7 +67,7 @@ export function Admin() {
           <ul style={{ marginBottom: 0 }}>
             <li>Sign-in: users or groups assigned to the app registration in Microsoft Entra ("Assignment required" is on).</li>
             <li>Data access: each user's Dataverse security role. The platform reads and writes as the signed-in user, so it can never see more than they can.</li>
-            <li>Everyone can see all companies. Only the owner of an opportunity can edit or close it. Whether admins can too is still to be confirmed.</li>
+            <li>Everyone can see all companies. Only the owner of an opportunity, or an admin, can edit or close it. Admins are users who hold one of the Dataverse security roles named in the ADMIN_ROLES setting.</li>
           </ul>
         </div>
       )}

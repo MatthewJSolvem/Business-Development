@@ -12,7 +12,9 @@ describe('config.json', () => {
   });
   it('reads a complete live configuration', async () => {
     expect(await loadConfig(reply({ dataSource: 'dataverse', tenantId: 't', clientId: 'c', dataverseUrl: 'https://x.crm4.dynamics.com/' })))
-      .toEqual({ dataSource: 'dataverse', tenantId: 't', clientId: 'c', dataverseUrl: 'https://x.crm4.dynamics.com' });
+      .toEqual({ dataSource: 'dataverse', tenantId: 't', clientId: 'c', dataverseUrl: 'https://x.crm4.dynamics.com', adminRoles: [] });
+    expect((await loadConfig(reply({ dataSource: 'dataverse', tenantId: 't', clientId: 'c', dataverseUrl: 'https://x/', adminRoles: 'CRM Admin, System Administrator' }))).adminRoles)
+      .toEqual(['CRM Admin', 'System Administrator']);
   });
   it('refuses a live configuration with missing settings', async () => {
     await expect(loadConfig(reply({ dataSource: 'dataverse', tenantId: 't' }))).rejects.toThrow(/missing/);

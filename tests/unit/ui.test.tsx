@@ -104,11 +104,11 @@ describe('logging a new opportunity', () => {
 });
 
 describe('who can edit', () => {
-  it('only the owner can edit or close', async () => {
+  it('only the owner or an admin can edit or close', async () => {
     const { source } = await renderAt('#/');
     const others = (await source.listOpportunities()).find((o) => o.state === 'Open' && o.ownerName !== 'Thandi Naidoo')!;
     window.location.hash = `#/opportunities?open=${others.id}`;
-    expect(await screen.findByText(/Only the owner, .*, can edit or close/)).toBeInTheDocument();
+    expect(await screen.findByText(/Only the owner, .*, or an admin can edit or close/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
   });
 

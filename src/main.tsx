@@ -16,7 +16,7 @@ async function start() {
       import('./auth'), import('./data/dataverse/client'), import('./data/dataverse/DataverseDataSource'),
     ]);
     const auth = await createAuth(config);
-    source = new DataverseDataSource(new DataverseClient({ baseUrl: config.dataverseUrl, getToken: auth.getToken }));
+    source = new DataverseDataSource(new DataverseClient({ baseUrl: config.dataverseUrl, getToken: auth.getToken }), config.adminRoles);
   } else {
     source = new SampleDataSource();
   }
