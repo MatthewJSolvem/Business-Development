@@ -3,7 +3,8 @@ import type { OpportunityDraft } from '../../domain/validation';
 import type { CloseRequest, DataSource } from '../DataSource';
 import type { LogActivityRequest, PlanActivityRequest } from '../../domain/activityLog';
 import { hasAdminRole } from '../../domain/permissions';
-import { DataverseClient } from './client';
+import { DataverseClient, DataverseError } from './client';
+import { COLD_CALL, COLD_CALL_SELECT, mapColdCalling } from './coldCalling';
 import {
   ACCOUNT_COLUMNS, APPOINTMENT_COLUMNS, CONTACT_COLUMNS, OPPORTUNITY_COLUMNS,
   logActivityRecords, planActivityBody, mapAccount, mapAppointment, mapContact, mapOpportunity, opportunityBody,
@@ -89,9 +90,16 @@ export class DataverseDataSource implements DataSource {
     return [];
   }
 
-  /** The cold-calling columns are not agreed yet (see docs/setup.md), so nothing is read. */
+  /** Reads the Cold Call Target table. Empty, rather than an error, until the table exists. */
   async listColdCalling(): Promise<{ targets: ColdCallTarget[]; calls: CallLog[] }> {
-    return { targets: [], calls: [] };
+    let rows: Record<string, unknown>[];
+    try {
+      rows = await this.client.getAll(`${COLD_CALL.entitySet}?$select=${COLD_CALL_SELECT}`);
+    } catch (e) {
+      if (e instanceof DataverseError && e.status === 404) return { targets: [], calls: [] };
+      throw e;
+    }
+    return mapColdCalling(rows, await this.listAccounts());
   }
 
   /** Reading the audit history needs auditing switched on and a role that can read it (see docs/setup.md). */

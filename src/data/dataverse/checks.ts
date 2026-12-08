@@ -1,6 +1,7 @@
 import { COMPANY_CODES, OPPORTUNITY_STATUS_CODES, RATING_CODES, SALES_TYPE_CODES } from '../../domain/choices';
 import { hasAdminRole } from '../../domain/permissions';
 import type { DataverseClient } from './client';
+import { COLD_CALL } from './coldCalling';
 import { ACCOUNT_COLUMNS, APPOINTMENT_COLUMNS, CONTACT_COLUMNS, OPPORTUNITY_COLUMNS, mapOpportunity } from './mapping';
 
 // Read-only checks run from Administration > Connection check. Nothing here creates, changes or deletes data.
@@ -102,6 +103,15 @@ export async function runChecks(client: Pick<DataverseClient, 'get' | 'getAll'>,
       get<{ value: unknown[] }>('appointments?$select=activityid&$top=50'),
     ]);
     return [a.length ? 'pass' : 'warn', `${a.length} active accounts, ${c.length} active contacts; appointments readable (${ap.value.length} sampled).`];
+  });
+
+  await check('Cold-calling table', async () => {
+    let names: Set<string>;
+    try { names = await attributeNames(get, COLD_CALL.table); } catch { return ['warn', `The table ${COLD_CALL.table} doesn't exist yet, so Leads and cold calling stays empty.`]; }
+    const missing = Object.values(COLD_CALL.columns).filter((c) => !names.has(c));
+    if (missing.length) return ['fail', `The table exists but these columns are missing or named differently: ${missing.join(', ')}.`];
+    const rows = await client.getAll(`${COLD_CALL.entitySet}?$select=${COLD_CALL.columns.id}`);
+    return ['pass', `${rows.length} municipalities in the campaign.`];
   });
 
   await check('Auditing (for the change log)', async () => {
