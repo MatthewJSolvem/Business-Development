@@ -73,3 +73,24 @@ export interface Person {
   id: string;
   name: string;
 }
+
+export type ContractStatus = 'Active' | 'Due for renewal' | 'Renewal in progress' | 'Renewed' | 'Not renewed' | 'Expired';
+
+/** A contract in the new Dataverse contract table (approved; columns proposed in the specification). */
+export interface Contract {
+  id: string;
+  name: string;
+  number: string | null;
+  clientId: string | null;
+  clientName: string;
+  company: Company | null;
+  ownerId: string;
+  ownerName: string;
+  type: string | null;
+  startDate: IsoDate | null;
+  endDate: IsoDate | null;
+  value: number | null;
+  status: ContractStatus;
+  sourceOpportunityId: string | null;
+  renewalOpportunityId: string | null;
+}

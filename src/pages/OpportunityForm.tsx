@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useData } from '../app/data';
 import { COMPANIES, SALES_TYPES } from '../domain/choices';
 import { monthLabel } from '../domain/dates';
@@ -14,12 +14,20 @@ export function OpportunityForm() {
   const { id } = useParams();
   const { source, accounts, opportunities, me, reload } = useData();
   const nav = useNavigate();
+  const [params] = useSearchParams();
   const existing = id ? opportunities.find((o) => o.id === id) : undefined;
   const [d, setD] = useState<OpportunityDraft>(() => existing ? {
     name: existing.name, clientId: existing.clientId, company: existing.company, salesType: existing.salesType, forecast: existing.forecast,
     expectedCloseDate: existing.expectedCloseDate, proposalDeadline: existing.proposalDeadline, status: existing.status === 'On Hold' ? 'On Hold' : 'In Progress',
     rating: existing.rating, description: existing.description ?? '',
-  } : emptyDraft());
+  } : {
+    // Prefill from a link, for example "Create renewal" on a contract or "New opportunity" on a municipality page.
+    ...emptyDraft(),
+    name: params.get('name') ?? '',
+    clientId: params.get('client'),
+    company: (COMPANIES as string[]).includes(params.get('company') ?? '') ? (params.get('company') as Company) : null,
+    salesType: (SALES_TYPES as string[]).includes(params.get('type') ?? '') ? (params.get('type') as SalesType) : null,
+  });
   const [errors, setErrors] = useState<DraftErrors>({});
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);

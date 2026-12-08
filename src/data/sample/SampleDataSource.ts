@@ -1,6 +1,6 @@
 import { COMPANIES, SALES_TYPES } from '../../domain/choices';
 import { todayInSouthAfrica } from '../../domain/dates';
-import type { Account, Activity, Company, Contact, IsoDate, Opportunity, Person } from '../../domain/types';
+import type { Account, Activity, Company, Contact, Contract, IsoDate, Opportunity, Person } from '../../domain/types';
 import type { OpportunityDraft } from '../../domain/validation';
 import type { CloseRequest, DataSource } from '../DataSource';
 
@@ -94,7 +94,24 @@ export function buildSampleData(today: IsoDate, seed = 42) {
       });
     }
   }
-  return { people: PEOPLE, accounts, contacts, opportunities, activities };
+  // Contracts: one per won SLA deal (three-year term), plus some ending soon so renewals show up.
+  const contracts: Contract[] = opportunities.filter((o) => o.status === 'Won' && o.salesType === 'SLA').map((o, i) => ({
+    id: `k${i + 1}`, name: `${o.clientName.split(' ')[0]} support SLA`, number: `CT-${1000 + i}`, clientId: o.clientId, clientName: o.clientName,
+    company: o.company, ownerId: o.ownerId, ownerName: o.ownerName, type: 'SLA', startDate: o.actualCloseDate, endDate: o.actualCloseDate ? addDays(o.actualCloseDate, 3 * 365) : null,
+    value: o.actual, status: 'Active' as const, sourceOpportunityId: o.id, renewalOpportunityId: null,
+  }));
+  const soon = [-20, -3, 12, 28, 45, 59, 75, 88, 120, 150, 175, 240];
+  soon.forEach((d, i) => {
+    const acc = accounts[(i * 5) % accounts.length], owner = PEOPLE[i % PEOPLE.length];
+    const end = addDays(today, d);
+    contracts.push({
+      id: `ks${i + 1}`, name: `${acc.name.split(' ')[0]} ${pick(['support SLA', 'licence', 'hosting'])}`, number: `CT-${2000 + i}`, clientId: acc.id, clientName: acc.name,
+      company: pick(COMPANIES), ownerId: owner.id, ownerName: owner.name, type: pick(['SLA', 'Licence', 'Hosting']), startDate: addDays(end, -3 * 365), endDate: end,
+      value: Math.round((150_000 + r() * 1_200_000) / 1000) * 1000,
+      status: d < 0 ? 'Due for renewal' : d < 60 ? (i % 2 ? 'Renewal in progress' : 'Due for renewal') : 'Active', sourceOpportunityId: null, renewalOpportunityId: null,
+    });
+  });
+  return { people: PEOPLE, accounts, contacts, opportunities, activities, contracts };
 }
 
 /** Serves fictional data from memory. Changes last until the page is reloaded. */
@@ -110,6 +127,7 @@ export class SampleDataSource implements DataSource {
   async currentUser() { return this.me; }
   async listOpportunities() { return this.data.opportunities.map((o) => ({ ...o })); }
   async listAccounts() { return [...this.data.accounts]; }
+  async listContracts() { return this.data.contracts.map((c) => ({ ...c })); }
   async listContacts() { return [...this.data.contacts]; }
   async listActivities(from: IsoDate, to: IsoDate) {
     return this.data.activities.filter((a) => a.start.slice(0, 10) >= from && a.start.slice(0, 10) < to);

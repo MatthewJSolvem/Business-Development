@@ -1,4 +1,4 @@
-import type { Account, Activity, Contact, IsoDate, Opportunity, Person } from '../domain/types';
+import type { Account, Activity, Contact, Contract, IsoDate, Opportunity, Person } from '../domain/types';
 import type { OpportunityDraft } from '../domain/validation';
 
 export interface CloseRequest {
@@ -25,4 +25,6 @@ export interface DataSource {
   listAccounts(): Promise<Account[]>;
   listContacts(): Promise<Contact[]>;
   listActivities(from: IsoDate, to: IsoDate): Promise<Activity[]>;
+  /** Contracts from the new contract table. Empty until that table exists in Dataverse. */
+  listContracts(): Promise<Contract[]>;
 }

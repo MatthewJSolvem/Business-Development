@@ -36,6 +36,7 @@ npm run build      # production build in dist/
 
 Built: menu, search, notifications, month picker (several months at once), My day, Sales summary, Trends, Manager
 performance, Opportunities (list, details, close as won or lost), the New opportunity page with the required-field
-rules, Overdue follow-ups, Closed opportunities and Data quality. The other screens from the approved mockups follow.
+rules, Overdue follow-ups, Closed opportunities, Data quality, Contracts and renewals, Accounts and contacts, and the
+municipality page. Still to come: Activity calendar, Opportunity map, Leads and cold calling, Administration.
 
 See [docs/testing.md](docs/testing.md) for the tests, including the checks to run once Dataverse is connected.

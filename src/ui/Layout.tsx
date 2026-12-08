@@ -69,11 +69,11 @@ function Search() {
 }
 
 function Bell() {
-  const { me, opportunities, today } = useData();
+  const { me, opportunities, contracts, today } = useData();
   const [open, setOpen] = useState(false);
   const [archived, setArchived] = useState(() => archivedIds());
   const ref = useOutsideClose(open, () => setOpen(false));
-  const all = useMemo(() => (me ? noticesFor(me.id, opportunities, today) : []), [me, opportunities, today]);
+  const all = useMemo(() => (me ? noticesFor(me.id, opportunities, today, contracts) : []), [me, opportunities, today, contracts]);
   const fresh = all.filter((n) => !archived.has(n.id)), old = all.filter((n) => archived.has(n.id));
   const archiveAll = () => { archive(fresh.map((n) => n.id)); setArchived(archivedIds()); };
   return (

@@ -2,9 +2,12 @@ import { HashRouter, Route, Routes } from 'react-router-dom';
 import type { DataSource } from '../data/DataSource';
 import { todayInSouthAfrica } from '../domain/dates';
 import { ComingNext } from '../pages/ComingNext';
+import { Accounts } from '../pages/Accounts';
 import { Closed } from '../pages/Closed';
+import { Contracts } from '../pages/Contracts';
 import { DataQuality } from '../pages/DataQuality';
 import { Managers } from '../pages/Managers';
+import { Municipality } from '../pages/Municipality';
 import { MyDay } from '../pages/MyDay';
 import { Overdue } from '../pages/Overdue';
 import { Opportunities } from '../pages/Opportunities';
@@ -17,8 +20,7 @@ import { PeriodProvider } from './period';
 
 const LATER: [string, string][] = [
   ['/calendar', 'Activity calendar'], ['/map', 'Opportunity map'],
-  ['/cold-calling', 'Leads and cold calling'], ['/contracts', 'Contracts and renewals'], ['/accounts', 'Accounts and contacts'],
-  ['/accounts/:id', 'Municipality'], ['/admin', 'Administration'],
+  ['/cold-calling', 'Leads and cold calling'], ['/admin', 'Administration'],
 ];
 
 export function App({ source, today = todayInSouthAfrica() }: { source: DataSource; today?: string }) {
@@ -36,6 +38,9 @@ export function App({ source, today = todayInSouthAfrica() }: { source: DataSour
               <Route path="/overdue" element={<Overdue />} />
               <Route path="/closed" element={<Closed />} />
               <Route path="/data-quality" element={<DataQuality />} />
+              <Route path="/contracts" element={<Contracts />} />
+              <Route path="/accounts" element={<Accounts />} />
+              <Route path="/accounts/:id" element={<Municipality />} />
               <Route path="/opportunities/new" element={<OpportunityForm />} />
               <Route path="/opportunities/:id/edit" element={<OpportunityForm />} />
               {LATER.map(([p, t]) => <Route key={p} path={p} element={<ComingNext title={t} />} />)}

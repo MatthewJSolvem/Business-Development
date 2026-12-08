@@ -37,3 +37,7 @@ Run the readiness checks in [testing.md](testing.md) against the sandbox **befor
 - `ownerid` is the BD manager.
 - Which column holds a client's province and municipality level (the app reads `address1_stateorprovince` for now).
 - New columns for cold calling and the new contract table, to be listed here once agreed.
+- The contract table: its name and columns, so `listContracts` in `src/data/dataverse/DataverseDataSource.ts` can read it.
+  Until then the Contracts screen is empty on live data.
+- Whether appointments are set "regarding" the account or the opportunity. The municipality page and "last contact"
+  read appointments regarding the account.
