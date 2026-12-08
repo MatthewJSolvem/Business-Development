@@ -29,7 +29,7 @@ jobs:
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
       # Tenant settings live in repository variables, never in the code.
-      # Until DATA_SOURCE is set to "dataverse", the site runs on sample data.
+      # DATA_SOURCE: unset = sample data, "readonly" = live data with saving off, "dataverse" = live data.
       - name: Write config.json
         env:
           DATA_SOURCE: ${{ vars.DATA_SOURCE || 'sample' }}

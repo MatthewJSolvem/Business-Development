@@ -1,0 +1,113 @@
+import { COMPANY_CODES, OPPORTUNITY_STATUS_CODES, RATING_CODES, SALES_TYPE_CODES } from '../../domain/choices';
+import { hasAdminRole } from '../../domain/permissions';
+import type { DataverseClient } from './client';
+import { ACCOUNT_COLUMNS, APPOINTMENT_COLUMNS, CONTACT_COLUMNS, OPPORTUNITY_COLUMNS, mapOpportunity } from './mapping';
+
+// Read-only checks run from Administration > Connection check. Nothing here creates, changes or deletes data.
+
+export type CheckStatus = 'pass' | 'warn' | 'fail';
+export interface CheckResult { name: string; status: CheckStatus; detail: string }
+
+/** Lookups are read as _name_value; their logical name is the part in between. */
+export const logicalName = (column: string) => column.replace(/^_(.*)_value$/, '$1');
+
+type Get = DataverseClient['get'];
+
+async function attributeNames(get: Get, table: string): Promise<Set<string>> {
+  const res = await get<{ value: { LogicalName: string }[] }>(`EntityDefinitions(LogicalName='${table}')/Attributes?$select=LogicalName`);
+  return new Set(res.value.map((a) => a.LogicalName));
+}
+
+async function optionLabels(get: Get, column: string, kind: string): Promise<Record<number, string>> {
+  const res = await get<{ OptionSet: { Options: { Value: number; Label: { UserLocalizedLabel: { Label: string } | null } }[] } }>(
+    `EntityDefinitions(LogicalName='opportunity')/Attributes(LogicalName='${column}')/Microsoft.Dynamics.CRM.${kind}?$select=LogicalName&$expand=OptionSet($select=Options)`,
+  );
+  return Object.fromEntries(res.OptionSet.Options.map((o) => [o.Value, o.Label.UserLocalizedLabel?.Label ?? '']));
+}
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+export async function runChecks(client: Pick<DataverseClient, 'get' | 'getAll'>, adminRoles: string[]): Promise<CheckResult[]> {
+  const get: Get = client.get.bind(client) as Get;
+  const out: CheckResult[] = [];
+  const check = async (name: string, run: () => Promise<[CheckStatus, string]>) => {
+    try { const [status, detail] = await run(); out.push({ name, status, detail }); } catch (e) { out.push({ name, status: 'fail', detail: message(e) }); }
+  };
+  let userId = '';
+
+  await check('Sign in to Dataverse', async () => {
+    const who = await get<{ UserId: string }>('WhoAmI');
+    userId = who.UserId;
+    const u = await get<{ fullname: string }>(`systemusers(${who.UserId})?$select=fullname`);
+    return ['pass', `Signed in as ${u.fullname}.`];
+  });
+  if (!userId) return out; // nothing else can work without a connection
+
+  await check('Your security roles', async () => {
+    const roles = (await get<{ value: { name: string }[] }>(`systemusers(${userId})/systemuserroles_association?$select=name`)).value.map((r) => r.name);
+    const admin = hasAdminRole(roles, adminRoles);
+    const list = roles.length ? roles.join(', ') : 'none given directly (roles from teams are not listed)';
+    return [admin || !adminRoles.length ? 'pass' : 'warn', `Roles: ${list}. ${admin ? 'You count as a CRM admin.' : adminRoles.length ? `You don't hold ${adminRoles.join(' or ')}, so you won't count as a CRM admin.` : 'ADMIN_ROLES is not set, so nobody counts as a CRM admin.'}`];
+  });
+
+  for (const [table, cols] of [['opportunity', OPPORTUNITY_COLUMNS], ['account', ACCOUNT_COLUMNS], ['contact', CONTACT_COLUMNS], ['appointment', APPOINTMENT_COLUMNS]] as const) {
+    await check(`Columns on ${table}`, async () => {
+      const names = await attributeNames(get, table);
+      const missing = cols.map(logicalName).filter((c) => !names.has(c));
+      return missing.length ? ['fail', `Missing: ${missing.join(', ')}.`] : ['pass', `All ${cols.length} columns the app reads exist.`];
+    });
+  }
+
+  for (const [column, expected, kind] of [
+    ['purchaseprocess', SALES_TYPE_CODES, 'PicklistAttributeMetadata'], ['cra0c_inzalodivision', COMPANY_CODES, 'PicklistAttributeMetadata'],
+    ['opportunityratingcode', RATING_CODES, 'PicklistAttributeMetadata'], ['statuscode', OPPORTUNITY_STATUS_CODES, 'StatusAttributeMetadata'],
+  ] as const) {
+    await check(`Choice values for ${column}`, async () => {
+      const live = await optionLabels(get, column, kind);
+      const wrong = Object.entries(expected).filter(([code, label]) => live[Number(code)] !== label).map(([code, label]) => `${code} should be "${label}" but is "${live[Number(code)] ?? 'missing'}"`);
+      const extra = Object.keys(live).filter((code) => !(code in expected)).map((code) => `${code} "${live[Number(code)]}"`);
+      if (wrong.length) return ['fail', wrong.join('; ')];
+      return extra.length ? ['warn', `Matches, but Dataverse also has values the app doesn't know: ${extra.join(', ')}.`] : ['pass', 'Every value matches.'];
+    });
+  }
+
+  for (const [table, navs] of [
+    ['appointment', ['regardingobjectid_account_appointment', 'regardingobjectid_opportunity_appointment']],
+    ['phonecall', ['regardingobjectid_account_phonecall', 'regardingobjectid_opportunity_phonecall']],
+  ] as const) {
+    await check(`Logging a ${table === 'phonecall' ? 'call' : 'visit'} against a deal or account`, async () => {
+      const res = await get<{ value: { ReferencingEntityNavigationPropertyName: string }[] }>(`EntityDefinitions(LogicalName='${table}')/ManyToOneRelationships?$select=ReferencingEntityNavigationPropertyName`);
+      const names = new Set(res.value.map((r) => r.ReferencingEntityNavigationPropertyName));
+      const missing = navs.filter((n) => !names.has(n));
+      return missing.length ? ['fail', `Missing links: ${missing.join(', ')}.`] : ['pass', 'Both links exist.'];
+    });
+  }
+
+  await check('Read opportunities', async () => {
+    const open = await client.getAll(`opportunities?$select=opportunityid&$filter=statecode eq 0`);
+    const rows = (await get<{ value: Record<string, unknown>[] }>(`opportunities?$select=${OPPORTUNITY_COLUMNS.join(',')}&$top=500&$orderby=modifiedon desc`)).value;
+    const unknown = new Set<string>();
+    for (const r of rows) {
+      const o = mapOpportunity(r);
+      if (r.cra0c_inzalodivision != null && o.company === null) unknown.add(`company code ${r.cra0c_inzalodivision}`);
+      if (r.purchaseprocess != null && o.salesType === null) unknown.add(`sales type code ${r.purchaseprocess}`);
+    }
+    if (unknown.size) return ['fail', `Read ${rows.length} recent deals, but found codes the app doesn't know: ${[...unknown].join(', ')}.`];
+    return [rows.length ? 'pass' : 'warn', `${open.length} open deals. Read the ${rows.length} most recently changed deals without problems.`];
+  });
+
+  await check('Read accounts, contacts and appointments', async () => {
+    const [a, c, ap] = await Promise.all([
+      client.getAll('accounts?$select=accountid&$filter=statecode eq 0'), client.getAll('contacts?$select=contactid&$filter=statecode eq 0'),
+      get<{ value: unknown[] }>('appointments?$select=activityid&$top=50'),
+    ]);
+    return [a.length ? 'pass' : 'warn', `${a.length} active accounts, ${c.length} active contacts; appointments readable (${ap.value.length} sampled).`];
+  });
+
+  await check('Auditing (for the change log)', async () => {
+    const org = (await get<{ value: { isauditenabled: boolean }[] }>('organizations?$select=isauditenabled')).value[0];
+    return org?.isauditenabled ? ['pass', 'Auditing is on for the environment.'] : ['warn', 'Auditing is off, so the change log will stay empty until it is switched on.'];
+  });
+
+  return out;
+}
