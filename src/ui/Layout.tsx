@@ -101,7 +101,7 @@ function Bell() {
 const TABS: [string, string][] = [['/', 'My day'], ['/opportunities', 'Deals'], ['/calendar', 'Calendar']];
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { me, error, loading } = useData();
+  const { me, error, loading, source } = useData();
   const [menu, setMenu] = useState(false);
   const [logging, setLogging] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -119,6 +119,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <Search /><Bell /><div className="avatar desk-only" title={me?.name}>{initials}</div>
         </div>
         {error && <div className="notice" role="alert">Could not load data: {error}</div>}
+        {source.readOnly && <div className="notice" role="note">Live data, read-only: saving is switched off while the connection is tested.</div>}
         {saved && <div className="notice ok" role="status">Activity saved.</div>}
         {loading ? <p className="lbl">Loading…</p> : children}
       </main>

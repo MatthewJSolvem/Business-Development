@@ -26,13 +26,18 @@ Settings › Secrets and variables › Actions › **Variables** (these are not 
 
 | Variable | Value |
 | --- | --- |
-| `DATA_SOURCE` | `dataverse` (leave unset to stay on sample data) |
+| `DATA_SOURCE` | Leave unset for sample data, `readonly` for live data with saving switched off, `dataverse` for live data |
 | `TENANT_ID` | Directory (tenant) ID |
 | `CLIENT_ID` | Application (client) ID of the registration |
 | `DATAVERSE_URL` | Environment URL, for example `https://<org>.crm4.dynamics.com` |
 | `ADMIN_ROLES` | Dataverse security roles whose holders are CRM admins, comma separated. Admins can edit and close anyone's opportunities. Only roles given to the user directly count, not roles that come through a team. |
 
-Run the readiness checks in [testing.md](testing.md) against the sandbox **before** setting `DATA_SOURCE`.
+Then, before setting `DATA_SOURCE`:
+
+1. Open the site › Administration › **Connection check** › *Sign in and run checks*. It only reads: it confirms sign-in,
+   your roles, the columns and choice values the app uses, the links for logging visits and calls, and auditing.
+2. When nothing fails, set `DATA_SOURCE` to `readonly` and re-run the deploy. The site shows live data with every save refused.
+3. Only when live data looks right, and writes have been agreed, set `DATA_SOURCE` to `dataverse`.
 
 ## 4. To confirm in Dataverse
 

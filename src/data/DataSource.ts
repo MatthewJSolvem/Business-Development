@@ -18,6 +18,8 @@ export interface CloseRequest {
  */
 export interface DataSource {
   readonly kind: 'sample' | 'dataverse';
+  /** True in read-only live mode: every save is refused. */
+  readonly readOnly?: boolean;
   currentUser(): Promise<Person>;
   listOpportunities(): Promise<Opportunity[]>;
   createOpportunity(draft: OpportunityDraft): Promise<Opportunity>;
