@@ -39,3 +39,17 @@ describe('Placing municipalities on the map', () => {
     expect(normaliseName('City of Cape Town')).toBe('cape town');
   });
 });
+
+describe('Municipality names used in the cold-calling workbook', () => {
+  it.each([
+    ['KSD LM', 'Eastern Cape'], ['Dr Beyers Naudé LM', 'Eastern Cape'], ['OR Tambo DM', 'Eastern Cape'], ['ZF Mgcawu District', 'Northern Cape'],
+    ['Khai-Ma LM', 'Northern Cape'], ['Koukamma LM', 'Eastern Cape'], ['Garden Route DM', 'Western Cape'], ['JB Marks LM', 'North West'],
+  ])('places %s', (name, province) => {
+    expect(locate({ name, province, level: null, demarcationCode: null, latitude: null, longitude: null })?.province).toBe(province);
+  });
+  it('tells the Mpumalanga local from the Northern Cape district called Pixley ka Seme', () => {
+    const at = (province: string, level: 'Local' | 'District') => locate({ name: `Pixley ka Seme ${level === 'Local' ? 'LM' : 'DM'}`, province, level, demarcationCode: null, latitude: null, longitude: null });
+    expect(at('Mpumalanga', 'Local')?.province).toBe('Mpumalanga');
+    expect(at('Northern Cape', 'District')?.province).toBe('Northern Cape');
+  });
+});
