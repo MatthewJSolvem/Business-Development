@@ -34,11 +34,11 @@ npm run build      # production build in dist/
 
 ## Status
 
-Built: menu, search, notifications, month picker (several months at once), My day, Sales summary, Trends, Manager
+Built: menu, search, notifications, phone layout (bottom bar, slide-out menu, "Log a visit or call" sheet), month picker (several months at once), My day, Sales summary, Trends, Manager
 performance, Opportunities (list, details, close as won or lost), the New opportunity page with the required-field
 rules, Overdue follow-ups, Closed opportunities, Data quality, Contracts and renewals, Accounts and contacts, and the
 municipality page, Activity calendar, Opportunity map, Leads and cold calling, and Administration (change log, users
-and roles). Still to come: the phone layout, and the live Dataverse reads for contracts, cold calling and the change log
+and roles). Still to come: the live Dataverse reads for contracts, cold calling and the change log
 once those tables and columns are agreed.
 
 See [docs/testing.md](docs/testing.md) for the tests, including the checks to run once Dataverse is connected.

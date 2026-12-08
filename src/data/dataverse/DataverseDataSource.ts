@@ -1,11 +1,12 @@
 import type { Account, Activity, Contact, CallLog, ChangeRecord, ColdCallTarget, Contract, IsoDate, Opportunity, Person } from '../../domain/types';
 import type { OpportunityDraft } from '../../domain/validation';
 import type { CloseRequest, DataSource } from '../DataSource';
+import type { LogActivityRequest } from '../../domain/activityLog';
 import { hasAdminRole } from '../../domain/permissions';
 import { DataverseClient } from './client';
 import {
   ACCOUNT_COLUMNS, APPOINTMENT_COLUMNS, CONTACT_COLUMNS, OPPORTUNITY_COLUMNS,
-  mapAccount, mapAppointment, mapContact, mapOpportunity, opportunityBody,
+  logActivityRecords, mapAccount, mapAppointment, mapContact, mapOpportunity, opportunityBody,
 } from './mapping';
 
 const sel = (cols: readonly string[]) => cols.join(',');
@@ -66,6 +67,19 @@ export class DataverseDataSource implements DataSource {
    * The contract table is approved but not created yet, so its name and columns are unknown.
    * Until it exists the platform shows no contracts; see docs/setup.md.
    */
+  async logActivity(req: LogActivityRequest): Promise<Activity[]> {
+    const account = await this.client.get<{ name: string }>(`accounts(${req.accountId})?$select=name`);
+    const created: Activity[] = [];
+    for (const r of logActivityRecords(req, account.name, new Date().toISOString())) {
+      const row = await this.client.create<{ activityid: string }>(r.entitySet, r.body, 'activityid');
+      if (r.complete) await this.client.update(r.entitySet, row.activityid, r.complete, 'activityid');
+      if (r.entitySet === 'appointments') {
+        created.push(mapAppointment(await this.client.get(`appointments(${row.activityid})?$select=${sel(APPOINTMENT_COLUMNS)}`)));
+      }
+    }
+    return created;
+  }
+
   async listContracts(): Promise<Contract[]> {
     return [];
   }

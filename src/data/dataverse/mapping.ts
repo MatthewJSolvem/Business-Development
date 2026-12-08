@@ -1,3 +1,4 @@
+import { logSubject, type LogActivityRequest } from '../../domain/activityLog';
 import {
   codeFor, COMPANY_CODES, OPPORTUNITY_STATE_CODES, OPPORTUNITY_STATUS_CODES, RATING_CODES, SALES_TYPE_CODES,
 } from '../../domain/choices';
@@ -106,18 +107,49 @@ export function mapContact(r: Row): Contact {
 
 const APPOINTMENT_STATE: Record<number, Activity['state']> = { 0: 'Open', 1: 'Completed', 2: 'Canceled', 3: 'Scheduled' };
 
+/** Dataverse date-times come back in UTC; the screens show South African time, so they are rewritten as +02:00. */
+export function toSast(v: unknown): string | null {
+  if (typeof v !== 'string' || !v) return null;
+  const t = Date.parse(v);
+  if (Number.isNaN(t)) return null;
+  return `${new Date(t + 2 * 3600_000).toISOString().slice(0, 19)}+02:00`;
+}
+
 export function mapAppointment(r: Row): Activity {
   return {
     id: String(r.activityid),
     kind: 'Appointment',
     subject: str(r.subject) ?? '(no subject)',
     location: str(r.location),
-    start: String(r.scheduledstart ?? ''),
-    end: str(r.scheduledend),
+    start: toSast(r.scheduledstart) ?? '',
+    end: toSast(r.scheduledend),
     ownerId: String(r._ownerid_value ?? ''),
     ownerName: formatted(r, '_ownerid_value') ?? '',
     regardingId: str(r._regardingobjectid_value),
     regardingName: formatted(r, '_regardingobjectid_value'),
     state: choice(APPOINTMENT_STATE, r.statecode) ?? 'Open',
   };
+}
+
+/**
+ * The records to create for a logged activity. A visit or meeting is an appointment and a call is a phone call,
+ * filed against the opportunity when one is chosen, otherwise the account. A follow-up is a new appointment at 09:00.
+ */
+export function logActivityRecords(req: LogActivityRequest, accountName: string, now: string): { entitySet: 'appointments' | 'phonecalls'; body: Record<string, unknown>; complete: Record<string, number> | null }[] {
+  const regarding = req.opportunityId
+    ? { 'regardingobjectid_opportunity_appointment@odata.bind': `/opportunities(${req.opportunityId})` }
+    : { 'regardingobjectid_account_appointment@odata.bind': `/accounts(${req.accountId})` };
+  const phoneRegarding = req.opportunityId
+    ? { 'regardingobjectid_opportunity_phonecall@odata.bind': `/opportunities(${req.opportunityId})` }
+    : { 'regardingobjectid_account_phonecall@odata.bind': `/accounts(${req.accountId})` };
+  const out: ReturnType<typeof logActivityRecords> = [];
+  if (req.kind === 'Call') {
+    out.push({ entitySet: 'phonecalls', body: { subject: logSubject(req), description: req.note.trim(), directioncode: true, actualend: now, ...phoneRegarding }, complete: { statecode: 1, statuscode: 2 } });
+  } else {
+    out.push({ entitySet: 'appointments', body: { subject: logSubject(req), description: req.note.trim(), location: accountName, scheduledstart: now, scheduledend: now, ...regarding }, complete: { statecode: 1, statuscode: 3 } });
+  }
+  if (req.followUp) {
+    out.push({ entitySet: 'appointments', body: { subject: `Follow up: ${accountName}`, location: accountName, scheduledstart: `${req.followUp}T09:00:00+02:00`, scheduledend: `${req.followUp}T10:00:00+02:00`, ...regarding }, complete: null });
+  }
+  return out;
 }
