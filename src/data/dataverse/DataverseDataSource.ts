@@ -1,6 +1,7 @@
 import type { Account, Activity, Contact, CallLog, ChangeRecord, ColdCallTarget, Contract, IsoDate, Opportunity, Person } from '../../domain/types';
 import type { OpportunityDraft } from '../../domain/validation';
 import type { CloseRequest, DataSource } from '../DataSource';
+import { hasAdminRole } from '../../domain/permissions';
 import { DataverseClient } from './client';
 import {
   ACCOUNT_COLUMNS, APPOINTMENT_COLUMNS, CONTACT_COLUMNS, OPPORTUNITY_COLUMNS,
@@ -13,12 +14,14 @@ const OPP_SELECT = sel(OPPORTUNITY_COLUMNS);
 /** Reads and writes Dataverse as the signed-in user, so their security roles and the audit history apply. */
 export class DataverseDataSource implements DataSource {
   readonly kind = 'dataverse' as const;
-  constructor(private readonly client: DataverseClient) {}
+  constructor(private readonly client: DataverseClient, private readonly adminRoles: string[] = []) {}
 
   async currentUser(): Promise<Person> {
     const who = await this.client.get<{ UserId: string }>('WhoAmI');
     const user = await this.client.get<{ systemuserid: string; fullname: string }>(`systemusers(${who.UserId})?$select=systemuserid,fullname`);
-    return { id: user.systemuserid, name: user.fullname };
+    // Roles given to the user directly. Roles that come only through a team are not counted.
+    const roles = await this.client.get<{ value: { name: string }[] }>(`systemusers(${who.UserId})/systemuserroles_association?$select=name`);
+    return { id: user.systemuserid, name: user.fullname, isAdmin: hasAdminRole(roles.value.map((r) => r.name), this.adminRoles) };
   }
 
   async listOpportunities(): Promise<Opportunity[]> {

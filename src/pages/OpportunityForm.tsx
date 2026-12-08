@@ -1,3 +1,4 @@
+import { canEdit } from '../domain/permissions';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useData } from '../app/data';
@@ -37,7 +38,7 @@ export function OpportunityForm() {
   const others = useMemo(() => opportunities.filter((o) => o.clientId && o.clientId === d.clientId && o.state === 'Open' && o.id !== id), [opportunities, d.clientId, id]);
 
   if (id && !existing) return <p>That opportunity was not found. <Link to="/opportunities">Back to opportunities</Link></p>;
-  if (existing && existing.ownerId !== me?.id) return <p>Only the owner, {existing.ownerName}, can edit this opportunity. <Link to="/opportunities">Back</Link></p>;
+  if (existing && !canEdit(existing, me)) return <p>Only the owner, {existing.ownerName}, or an admin can edit this opportunity. <Link to="/opportunities">Back</Link></p>;
 
   const save = async () => {
     const e = validateDraft(d);
