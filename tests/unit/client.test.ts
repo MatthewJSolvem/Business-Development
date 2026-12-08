@@ -72,4 +72,18 @@ describe('DataverseDataSource', () => {
     expect(String(fetchImpl.mock.calls[0][0])).toMatch(/LoseOpportunity$/);
     expect(JSON.parse(String(fetchImpl.mock.calls[0][1]!.body))).toMatchObject({ Status: 5 });
   });
+
+  it('keeps the deadline time when editing a deal whose deadline day is unchanged', async () => {
+    const { c, fetchImpl } = client([json({ cra0c_proposalsubmissiondeadline: '2027-01-15T09:00:00Z' }), json({ opportunityid: 'id-1' })]);
+    const { emptyDraft } = await import('../../src/domain/validation');
+    await new DataverseDataSource(c).updateOpportunity('id-1', { ...emptyDraft(), name: 'Deal', proposalDeadline: '2027-01-15' });
+    expect(JSON.parse(String(fetchImpl.mock.calls[1][1]!.body))).not.toHaveProperty('cra0c_proposalsubmissiondeadline');
+  });
+
+  it('saves a changed deadline at midday SA time', async () => {
+    const { c, fetchImpl } = client([json({ cra0c_proposalsubmissiondeadline: '2027-01-15T09:00:00Z' }), json({ opportunityid: 'id-1' })]);
+    const { emptyDraft } = await import('../../src/domain/validation');
+    await new DataverseDataSource(c).updateOpportunity('id-1', { ...emptyDraft(), name: 'Deal', proposalDeadline: '2027-01-20' });
+    expect(JSON.parse(String(fetchImpl.mock.calls[1][1]!.body))).toMatchObject({ cra0c_proposalsubmissiondeadline: '2027-01-20T12:00:00+02:00' });
+  });
 });

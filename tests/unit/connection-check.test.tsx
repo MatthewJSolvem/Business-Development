@@ -32,6 +32,7 @@ function fakeClient(overrides: Record<string, unknown> = {}) {
     [/^opportunities\?/, { value: [{ opportunityid: 'o1', name: 'Deal', statecode: 0, statuscode: 1, cra0c_inzalodivision: Number(Object.keys(COMPANY_CODES)[0]) }] }],
     [/^appointments\?/, { value: [{}] }],
     [/^organizations\?/, { value: [{ isauditenabled: false }] }],
+    [/proposalsubmissiondeadline'\)\/Microsoft\.Dynamics\.CRM\.DateTime/, { Format: 'DateAndTime', DateTimeBehavior: { Value: 'UserLocal' } }],
     [/DateTimeAttributeMetadata/, { Format: 'DateOnly', DateTimeBehavior: { Value: 'DateOnly' } }],
     [/^EntityDefinitions\(LogicalName='cra0c_coldcalltarget'\)/, new Error('404 not found')],
   ];

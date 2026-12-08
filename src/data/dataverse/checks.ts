@@ -106,14 +106,15 @@ export async function runChecks(client: Pick<DataverseClient, 'get' | 'getAll'>,
   });
 
   await check('Date fields the app saves', async () => {
+    // The app sends the expected close date as a plain date and the proposal deadline as a date and time.
     const odd: string[] = [];
-    for (const col of ['estimatedclosedate', 'cra0c_proposalsubmissiondeadline']) {
+    for (const [col, want] of [['estimatedclosedate', 'DateOnly'], ['cra0c_proposalsubmissiondeadline', 'DateAndTime']] as const) {
       const m = await get<{ Format: string | null; DateTimeBehavior: { Value: string } | null }>(
         `EntityDefinitions(LogicalName='opportunity')/Attributes(LogicalName='${col}')/Microsoft.Dynamics.CRM.DateTimeAttributeMetadata?$select=Format,DateTimeBehavior`,
       );
-      if (m.Format !== 'DateOnly' || m.DateTimeBehavior?.Value === 'UserLocal') odd.push(`${col} (${m.Format ?? '?'}, ${m.DateTimeBehavior?.Value ?? '?'})`);
+      if (m.Format !== want) odd.push(`${col} is ${m.Format ?? '?'} (${m.DateTimeBehavior?.Value ?? '?'}), expected ${want}`);
     }
-    return odd.length ? ['fail', `These are not date-only, so saving a date could shift it a day: ${odd.join(', ')}.`] : ['pass', 'Expected close date and proposal deadline are date-only.'];
+    return odd.length ? ['fail', `${odd.join('; ')}.`] : ['pass', 'Expected close date is date-only and the proposal deadline is a date and time, as the app expects.'];
   });
 
   await check('Your permission to save', async () => {
