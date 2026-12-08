@@ -6,7 +6,7 @@ export type Company =
 export type CompanyGroup = 'Inzalo' | 'R-Data' | 'Solvem';
 
 /** Sales type, stored in Dataverse as purchaseprocess (Power BI: purchaseprocessname). */
-export type SalesType = 'Client RFQ' | 'Client RFP' | 'Tender' | 'Direct RFQ' | 'Direct RFP' | 'SLA';
+export type SalesType = 'Client - RFQ' | 'Client - RFP' | 'Tender' | 'Direct - RFQ' | 'Direct - RFP' | 'SLA';
 
 export type OpportunityState = 'Open' | 'Won' | 'Lost';
 export type OpportunityStatus = 'In Progress' | 'On Hold' | 'Won' | 'Canceled' | 'Out-Sold';

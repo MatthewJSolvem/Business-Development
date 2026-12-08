@@ -32,7 +32,7 @@ describe('mapping Dataverse opportunities', () => {
 
 describe('building the body for Dataverse', () => {
   it('writes choice codes and binds the client account', () => {
-    const body = opportunityBody({ ...emptyDraft(), name: ' Deal ', clientId: 'acc-1', company: 'R-Data', salesType: 'Client RFP', forecast: 500, expectedCloseDate: '2027-02-28', proposalDeadline: '2027-01-15', status: 'On Hold', rating: 'Hot' });
+    const body = opportunityBody({ ...emptyDraft(), name: ' Deal ', clientId: 'acc-1', company: 'R-Data', salesType: 'Client - RFP', forecast: 500, expectedCloseDate: '2027-02-28', proposalDeadline: '2027-01-15', status: 'On Hold', rating: 'Hot' });
     expect(body).toEqual({
       name: 'Deal', 'customerid_account@odata.bind': '/accounts(acc-1)', cra0c_inzalodivision: 484340004, purchaseprocess: 484340001,
       estimatedvalue: 500, estimatedclosedate: '2027-02-28', cra0c_proposalsubmissiondeadline: '2027-01-15', opportunityratingcode: 1,
