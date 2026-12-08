@@ -28,6 +28,11 @@ export interface DataSource {
   listAccounts(): Promise<Account[]>;
   listContacts(): Promise<Contact[]>;
   listActivities(from: IsoDate, to: IsoDate): Promise<Activity[]>;
+  /**
+   * The last day each person did something, since the given day: completed or past activities of any kind they own
+   * (appointments, calls, emails, tasks) and changes they made to opportunities. Keyed by user id.
+   */
+  lastActivity(since: IsoDate, today: IsoDate): Promise<Record<string, IsoDate>>;
   /** Logs a visit, call or meeting that just happened (and books the follow-up, when given). Returns what was created. */
   logActivity(req: LogActivityRequest): Promise<Activity[]>;
   /** Books a visit, call or meeting ahead, as a scheduled appointment. */

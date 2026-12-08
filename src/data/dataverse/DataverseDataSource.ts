@@ -1,3 +1,4 @@
+import { addDays as addDaysIso } from '../../domain/dates';
 import type { Account, Activity, Contact, CallLog, ChangeRecord, ColdCallTarget, Contract, IsoDate, Opportunity, Person } from '../../domain/types';
 import type { OpportunityDraft } from '../../domain/validation';
 import type { CloseRequest, DataSource } from '../DataSource';
@@ -84,6 +85,26 @@ export class DataverseDataSource implements DataSource {
       }
     }
     return created;
+  }
+
+  async lastActivity(since: IsoDate, today: IsoDate): Promise<Record<string, IsoDate>> {
+    const until = `${addDaysIso(today, 1)}T00:00:00Z`, from = `${since}T00:00:00Z`;
+    const queries: [string, string][] = [
+      // Completed activities of every kind, on the day they were completed.
+      [`activitypointers?$apply=filter(statecode eq 1 and actualend ge ${from} and actualend lt ${until})/groupby((_ownerid_value),aggregate(actualend with max as last))`, '_ownerid_value'],
+      // Appointments and other activities that were due by today, even if nobody marked them complete.
+      [`activitypointers?$apply=filter(scheduledstart ge ${from} and scheduledstart lt ${until})/groupby((_ownerid_value),aggregate(scheduledstart with max as last))`, '_ownerid_value'],
+      // Changes people made to opportunities.
+      [`opportunities?$apply=filter(modifiedon ge ${from} and modifiedon lt ${until})/groupby((_modifiedby_value),aggregate(modifiedon with max as last))`, '_modifiedby_value'],
+    ];
+    const out: Record<string, IsoDate> = {};
+    for (const [q, key] of queries) {
+      for (const r of await this.client.getAll<Record<string, unknown>>(q)) {
+        const who = String(r[key] ?? ''), day = toIsoDate(r.last);
+        if (who && day && day <= today && (!out[who] || day > out[who])) out[who] = day;
+      }
+    }
+    return out;
   }
 
   async planActivity(req: PlanActivityRequest): Promise<Activity> {

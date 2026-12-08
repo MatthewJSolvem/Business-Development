@@ -16,6 +16,7 @@ export class ReadOnlyDataSource implements DataSource {
   listContacts() { return this.inner.listContacts(); }
   listActivities(from: IsoDate, to: IsoDate) { return this.inner.listActivities(from, to); }
   listContracts() { return this.inner.listContracts(); }
+  lastActivity(since: IsoDate, today: IsoDate) { return this.inner.lastActivity(since, today); }
   listColdCalling() { return this.inner.listColdCalling(); }
   listChanges() { return this.inner.listChanges(); }
   private refuse(): never { throw new Error(READ_ONLY_MESSAGE); }
