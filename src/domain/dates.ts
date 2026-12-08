@@ -68,3 +68,12 @@ export function previousMonth(key: MonthKey): MonthKey {
   const y = Number(key.slice(0, 4)), m = Number(key.slice(5, 7));
   return m === 1 ? monthKeyOf(y - 1, 12) : monthKeyOf(y, m - 1);
 }
+
+export function addDays(date: IsoDate, days: number): IsoDate {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** The same months one year earlier, for "same period last year". */
+export function yearEarlier(months: MonthKey[]): MonthKey[] {
+  return months.map((k) => `${Number(k.slice(0, 4)) - 1}${k.slice(4)}`);
+}
