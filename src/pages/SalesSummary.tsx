@@ -8,7 +8,7 @@ import { GROUPS, groupOf } from '../domain/groups';
 import { achievement, slaRenewalRate, tenderConversion, totalActual, totalForecast } from '../domain/measures';
 import type { Company, CompanyGroup, Opportunity } from '../domain/types';
 import { MonthPicker } from '../ui/MonthPicker';
-import { AchievementPill, Gauge, Money, PageHead, Tile } from '../ui/bits';
+import { AchievementPill, Gauge, Money, PageHead, Tile, AchievementBand, AchievementValue } from '../ui/bits';
 
 interface Line { forecast: number; actual: number }
 const line = (opps: Opportunity[], m: ReadonlySet<string>): Line => ({ forecast: totalForecast(opps, m), actual: totalActual(opps, m) });
@@ -55,7 +55,7 @@ export function SalesSummary() {
         <Tile label="Total forecast" value={<Money value={total.forecast} />} sub="By expected close month" />
         <Tile label="Total actual" value={<Money value={total.actual} />} sub="By actual close month" />
         <Tile label="Variance" value={<Money value={total.actual - total.forecast} signed />} sub="Actual minus forecast" />
-        <Tile label="Achievement" value={<AchievementPill ratio={ratio} />} sub="Actual ÷ forecast" />
+        <Tile label="Achievement" value={<AchievementValue ratio={ratio} />} sub={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}><AchievementBand ratio={ratio} />Actual ÷ forecast</span>} />
       </section>
       <section className="card flush" aria-label="By company group">
         <div className="card-head"><h2>By company group</h2><span className="lbl">Click a group to see its companies</span></div>
