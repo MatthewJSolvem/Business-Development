@@ -190,6 +190,15 @@ export class SampleDataSource implements DataSource {
     return made;
   }
 
+  async lastActivity(since: IsoDate, today: IsoDate): Promise<Record<string, IsoDate>> {
+    const out: Record<string, IsoDate> = {};
+    for (const a of this.data.activities) {
+      const d = a.start.slice(0, 10);
+      if (d >= since && d <= today && (!out[a.ownerId] || d > out[a.ownerId])) out[a.ownerId] = d;
+    }
+    return out;
+  }
+
   async planActivity(req: PlanActivityRequest): Promise<Activity> {
     const acc = this.data.accounts.find((a) => a.id === req.accountId);
     const opp = req.opportunityId ? this.find(req.opportunityId) : null;
