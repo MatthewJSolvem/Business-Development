@@ -19,7 +19,7 @@ Do each in the app, then open the same record in Dynamics to confirm it.
 
 | # | In the app | Expect in Dynamics |
 |---|---|---|
-| 1 | New opportunity for the test client: company, sales type Tender, forecast, expected close date, proposal deadline | Opportunity exists, owned by you; the same company, sales type, amount and dates (no day shift) |
+| 1 | New opportunity for the test client: company, sales type Tender, forecast, expected close date, proposal deadline | Opportunity exists, owned by you; the same company, sales type, amount and dates (no day shift; the deadline shows 12:00) |
 | 2 | Edit it: change the forecast and set status On Hold | Est. revenue and status updated |
 | 3 | Log a visit against it with a follow-up next week (Log a visit or call) | A completed appointment regarding the deal, and a scheduled "Follow up" appointment at 09:00 that day |
 | 4 | Log a call against the test client, no deal | A completed phone call regarding the account |

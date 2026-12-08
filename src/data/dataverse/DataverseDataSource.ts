@@ -7,7 +7,7 @@ import { DataverseClient, DataverseError } from './client';
 import { COLD_CALL, COLD_CALL_SELECT, mapColdCalling } from './coldCalling';
 import {
   ACCOUNT_COLUMNS, APPOINTMENT_COLUMNS, CONTACT_COLUMNS, OPPORTUNITY_COLUMNS,
-  logActivityRecords, planActivityBody, mapAccount, mapAppointment, mapContact, mapOpportunity, opportunityBody,
+  logActivityRecords, planActivityBody, mapAccount, toIsoDate, mapAppointment, mapContact, mapOpportunity, opportunityBody,
 } from './mapping';
 
 const sel = (cols: readonly string[]) => cols.join(',');
@@ -35,7 +35,11 @@ export class DataverseDataSource implements DataSource {
   }
 
   async updateOpportunity(id: string, draft: OpportunityDraft): Promise<Opportunity> {
-    return mapOpportunity(await this.client.update('opportunities', id, opportunityBody(draft), OPP_SELECT));
+    const body = opportunityBody(draft);
+    // Keep the deadline's time (e.g. 11:00) when the day hasn't changed, instead of resetting it to midday.
+    const now = await this.client.get<Record<string, unknown>>(`opportunities(${id})?$select=cra0c_proposalsubmissiondeadline`);
+    if (toIsoDate(now.cra0c_proposalsubmissiondeadline) === draft.proposalDeadline) delete body.cra0c_proposalsubmissiondeadline;
+    return mapOpportunity(await this.client.update('opportunities', id, body, OPP_SELECT));
   }
 
   /** Closing goes through the WinOpportunity and LoseOpportunity actions, which write an opportunity close record. */

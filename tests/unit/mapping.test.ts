@@ -35,7 +35,7 @@ describe('building the body for Dataverse', () => {
     const body = opportunityBody({ ...emptyDraft(), name: ' Deal ', clientId: 'acc-1', company: 'R-Data', salesType: 'Client - RFP', forecast: 500, expectedCloseDate: '2027-02-28', proposalDeadline: '2027-01-15', status: 'On Hold', rating: 'Hot' });
     expect(body).toEqual({
       name: 'Deal', 'customerid_account@odata.bind': '/accounts(acc-1)', cra0c_inzalodivision: 484340004, purchaseprocess: 484340001,
-      estimatedvalue: 500, estimatedclosedate: '2027-02-28', cra0c_proposalsubmissiondeadline: '2027-01-15', opportunityratingcode: 1,
+      estimatedvalue: 500, estimatedclosedate: '2027-02-28', cra0c_proposalsubmissiondeadline: '2027-01-15T12:00:00+02:00', opportunityratingcode: 1,
       description: null, statuscode: 2,
     });
   });

@@ -75,7 +75,8 @@ export function opportunityBody(d: OpportunityDraft): Row {
     purchaseprocess: d.salesType ? codeFor(SALES_TYPE_CODES, d.salesType) : null,
     estimatedvalue: d.forecast,
     estimatedclosedate: d.expectedCloseDate,
-    cra0c_proposalsubmissiondeadline: d.proposalDeadline,
+    // A date-and-time column (user local): midday SA time keeps the chosen day for everyone.
+    cra0c_proposalsubmissiondeadline: d.proposalDeadline ? `${d.proposalDeadline}T12:00:00+02:00` : null,
     opportunityratingcode: d.rating ? codeFor(RATING_CODES, d.rating) : null,
     description: d.description.trim() || null,
     statuscode: d.status === 'On Hold' ? 2 : 1,
