@@ -19,7 +19,8 @@ export async function createAuth(config: AppConfig) {
   let account: AccountInfo | null = result?.account ?? msal.getAllAccounts()[0] ?? null;
   const scopes = [`${config.dataverseUrl}/user_impersonation`];
   if (!account) {
-    await msal.loginRedirect({ scopes, redirectStartPage: window.location.href });
+    // select_account: people with more than one work account (e.g. Inzalo and Solvem or R-Data) choose which to use.
+    await msal.loginRedirect({ scopes, redirectStartPage: window.location.href, prompt: 'select_account' });
     return new Promise<never>(() => {}); // the page is leaving for the sign-in screen
   }
   msal.setActiveAccount(account);
