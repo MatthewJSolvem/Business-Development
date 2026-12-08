@@ -158,7 +158,7 @@ export function ColdCalling() {
             <tbody>
               {[...shownCalls].sort((a, b) => (a.date < b.date ? 1 : -1)).map((c) => {
                 const t = byId.get(c.accountId);
-                return <tr key={c.id}><td>{shortDate(c.date)}</td><td><Link to={`/accounts/${c.accountId}`}>{t?.municipality}</Link></td><td>{t?.province ?? '–'}</td><td>{c.callerName}</td><td>{c.reached}</td><td>{c.response ?? '–'}</td></tr>;
+                return <tr key={c.id}><td>{shortDate(c.date)}</td><td><Place id={c.accountId} name={t?.municipality ?? ''} /></td><td>{t?.province ?? '–'}</td><td>{c.callerName}</td><td>{c.reached}</td><td>{c.response ?? '–'}</td></tr>;
               })}
             </tbody>
           </table>
@@ -176,7 +176,7 @@ export function ColdCalling() {
                 return (
                   <tr key={t.accountId}>
                     <td className={late ? 'neg' : undefined}>{shortDate(t.followUp!)}{late ? ' (overdue)' : ''}</td>
-                    <td><Link to={`/accounts/${t.accountId}`}>{t.municipality}</Link></td><td>{t.nextStep ?? '–'}</td>
+                    <td><Place id={t.accountId} name={t.municipality} /></td><td>{t.nextStep ?? '–'}</td>
                     <td>{last?.response ?? last?.reached ?? '–'}</td><td>{t.callerName ?? '–'}</td><td>{t.incumbent ?? '–'}</td>
                   </tr>
                 );
@@ -187,6 +187,11 @@ export function ColdCalling() {
       )}
     </>
   );
+}
+
+/** Links to the account page when the municipality is a CRM account. */
+function Place({ id, name }: { id: string; name: string }) {
+  return id.startsWith('cc:') ? <>{name}</> : <Link to={`/accounts/${id}`}>{name}</Link>;
 }
 
 function Stat({ label, value, sub }: { label: string; value: number; sub?: string }) {
