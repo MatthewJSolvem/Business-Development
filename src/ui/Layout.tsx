@@ -4,6 +4,7 @@ import { useData } from '../app/data';
 import { archive, archivedIds, noticesFor } from '../app/notifications';
 import { rand } from '../domain/format';
 import { LogActivitySheet } from './LogActivity';
+import { exportPageToExcel } from './exporting';
 
 const MAIN: [string, string][] = [
   ['/sales', 'Sales summary'], ['/trends', 'Trends'], ['/opportunities', 'Opportunities'], ['/managers', 'Manager performance'],
@@ -98,6 +99,33 @@ function Bell() {
   );
 }
 
+/** Excel for the tables on the page and PDF (through the browser's print dialog) for the whole page, as shown. */
+function Export() {
+  const { today } = useData();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const ref = useOutsideClose(open, () => setOpen(false));
+  const title = () => document.querySelector('main h1')?.textContent?.trim() || 'Business Development';
+  const excel = async () => {
+    setOpen(false);
+    const n = await exportPageToExcel(document.querySelector('main')!, title(), today);
+    setNote(n ? null : 'There is no table on this page to export. Use PDF instead, or switch to a list view.');
+  };
+  const pdf = () => { setOpen(false); document.title = `${title()} ${today}`; window.print(); document.title = 'Business Development'; };
+  return (
+    <div ref={ref} style={{ position: 'relative' }}>
+      <button className="chip" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)} style={{ minHeight: 42 }}>Export ▾</button>
+      {open && (
+        <div className="card panel" role="menu" aria-label="Export" style={{ width: 260 }}>
+          <button role="menuitem" className="result" style={{ width: '100%', border: 0, background: 'none', font: 'inherit', cursor: 'pointer', textAlign: 'left' }} onClick={() => void excel()}><span><strong>Excel</strong><br /><span className="lbl">The tables on this page, as filtered</span></span></button>
+          <button role="menuitem" className="result" style={{ width: '100%', border: 0, background: 'none', font: 'inherit', cursor: 'pointer', textAlign: 'left' }} onClick={pdf}><span><strong>PDF</strong><br /><span className="lbl">This page as shown. Choose "Save as PDF" in the print window</span></span></button>
+        </div>
+      )}
+      {note && <div className="card panel" role="status" style={{ width: 300, padding: 12 }} onClick={() => setNote(null)}>{note}</div>}
+    </div>
+  );
+}
+
 const TABS: [string, string][] = [['/', 'My day'], ['/opportunities', 'Deals'], ['/calendar', 'Calendar']];
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -116,7 +144,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <main>
         <div className="topbar">
           <button className="iconbtn phone-only" aria-label="Menu" aria-controls="side" aria-expanded={menu} onClick={() => setMenu(!menu)}>☰</button>
-          <Search /><Bell /><div className="avatar desk-only" title={me?.name}>{initials}</div>
+          <Search /><span className="desk-only"><Export /></span><Bell /><div className="avatar desk-only" title={me?.name}>{initials}</div>
         </div>
         {error && <div className="notice" role="alert">Could not load data: {error}</div>}
         {source.readOnly && <div className="notice" role="note">Live data, read-only: saving is switched off while the connection is tested.</div>}
