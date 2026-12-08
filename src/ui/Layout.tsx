@@ -20,7 +20,7 @@ function Sidebar({ open }: { open: boolean }) {
   const { source } = useData();
   return (
     <nav aria-label="Main" id="side" className={open ? 'side open' : 'side'}>
-      <div className="brand"><div className="brand-mark" aria-hidden>G</div><div><strong>Group CRM</strong><div className="lbl">{source.kind === 'sample' ? 'Sample data' : 'Live data'}</div></div></div>
+      <div className="brand"><div className="brand-mark" aria-hidden>BD</div><div><strong>Business Development</strong><div className="lbl">{source.kind === 'sample' ? 'Sample data' : 'Live data'}</div></div></div>
       <NavLink to="/" end className={({ isActive }) => (isActive ? 'nav home active' : 'nav home')}>My day</NavLink>
       <div role="separator" className="sep" />
       {MAIN.map(link)}

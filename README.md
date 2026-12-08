@@ -1,4 +1,4 @@
-# Group CRM
+# Business Development
 
 A web CRM over Microsoft Dataverse for the group's business development team. It replaces day-to-day use of the
 Dynamics screens and the Power BI sales report with one site: sales summary, opportunities, manager performance,

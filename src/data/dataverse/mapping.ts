@@ -1,4 +1,4 @@
-import { logSubject, type LogActivityRequest } from '../../domain/activityLog';
+import { logSubject, type LogActivityRequest, type PlanActivityRequest } from '../../domain/activityLog';
 import {
   codeFor, COMPANY_CODES, OPPORTUNITY_STATE_CODES, OPPORTUNITY_STATUS_CODES, RATING_CODES, SALES_TYPE_CODES,
 } from '../../domain/choices';
@@ -152,4 +152,18 @@ export function logActivityRecords(req: LogActivityRequest, accountName: string,
     out.push({ entitySet: 'appointments', body: { subject: `Follow up: ${accountName}`, location: accountName, scheduledstart: `${req.followUp}T09:00:00+02:00`, scheduledend: `${req.followUp}T10:00:00+02:00`, ...regarding }, complete: null });
   }
   return out;
+}
+
+/** The appointment to create for an activity booked from the calendar. */
+export function planActivityBody(req: PlanActivityRequest, accountName: string): Record<string, unknown> {
+  return {
+    subject: `${req.kind}: ${req.subject.trim()}`,
+    location: req.location.trim() || accountName,
+    scheduledstart: `${req.date}T${req.start}:00+02:00`,
+    scheduledend: `${req.date}T${req.end}:00+02:00`,
+    ...(req.note.trim() ? { description: req.note.trim() } : {}),
+    ...(req.opportunityId
+      ? { 'regardingobjectid_opportunity_appointment@odata.bind': `/opportunities(${req.opportunityId})` }
+      : { 'regardingobjectid_account_appointment@odata.bind': `/accounts(${req.accountId})` }),
+  };
 }

@@ -1,7 +1,7 @@
 import { COMPANIES, SALES_TYPES } from '../../domain/choices';
 import { todayInSouthAfrica } from '../../domain/dates';
 import { rand, shortDate } from '../../domain/format';
-import { logSubject, type LogActivityRequest } from '../../domain/activityLog';
+import { logSubject, type LogActivityRequest, type PlanActivityRequest } from '../../domain/activityLog';
 import { RESPONSES } from '../../domain/coldCalling';
 import type { Account, Activity, CallLog, CallReach, ChangeRecord, ColdCallTarget, Company, Contact, Contract, IsoDate, Opportunity, Person } from '../../domain/types';
 import type { OpportunityDraft } from '../../domain/validation';
@@ -188,6 +188,18 @@ export class SampleDataSource implements DataSource {
     if (req.followUp) made.push({ ...base, id: `act${this.nextId++}`, kind: 'Appointment', subject: `Follow up: ${acc?.name ?? ''}`, start: `${req.followUp}T09:00:00+02:00`, end: `${req.followUp}T10:00:00+02:00`, state: 'Scheduled' });
     this.data.activities.push(...made);
     return made;
+  }
+
+  async planActivity(req: PlanActivityRequest): Promise<Activity> {
+    const acc = this.data.accounts.find((a) => a.id === req.accountId);
+    const opp = req.opportunityId ? this.find(req.opportunityId) : null;
+    const a: Activity = {
+      id: `act${this.nextId++}`, kind: 'Appointment', subject: `${req.kind}: ${req.subject.trim()}`, location: req.location.trim() || acc?.name || null,
+      start: `${req.date}T${req.start}:00+02:00`, end: `${req.date}T${req.end}:00+02:00`, ownerId: this.me.id, ownerName: this.me.name,
+      regardingId: opp?.id ?? req.accountId, regardingName: opp?.name ?? acc?.name ?? null, state: 'Scheduled',
+    };
+    this.data.activities.push(a);
+    return { ...a };
   }
 
   async createOpportunity(d: OpportunityDraft): Promise<Opportunity> {

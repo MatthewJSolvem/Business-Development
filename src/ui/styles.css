@@ -102,3 +102,11 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #F8FAFC; }
   .tab.on { color: var(--blue); font-weight: 700; }
   .cal > div { min-height: 64px; padding: 3px; } .ev .txt { display: none; }
 }
+
+.daynum { align-self: flex-start; font: inherit; font-size: 12px; color: var(--muted); background: none; border: 0; padding: 0 4px; border-radius: 4px; cursor: pointer; display: inline-flex; gap: 4px; }
+.daynum span { visibility: hidden; color: var(--blue); font-weight: 700; }
+.cal > div:hover .daynum span, .daynum:focus span { visibility: visible; }
+.daynum:hover { background: var(--blue-soft); color: var(--blue); }
+.sheet input, .sheet select { min-width: 0; width: 100%; }
+.brand-mark { font-size: 13px; flex: none; }
+@media (min-width: 801px) { .sheet-back { align-items: center; } .sheet { border-radius: 16px; } }

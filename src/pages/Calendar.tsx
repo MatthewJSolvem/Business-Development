@@ -4,6 +4,7 @@ import { addDays, monthKey, monthLabel, nextMonth, previousMonth } from '../doma
 import { GROUPS, GROUP_COLOURS, groupOf } from '../domain/groups';
 import type { Activity, CompanyGroup, Opportunity } from '../domain/types';
 import { PageHead } from '../ui/bits';
+import { PlanActivitySheet } from '../ui/PlanActivity';
 
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const initials = (n: string) => n.split(' ').map((w) => w[0]).slice(0, 2).join('');
@@ -26,6 +27,8 @@ export function Calendar() {
   const [month, setMonth] = useState(monthKey(today));
   const [tab, setTab] = useState<CompanyGroup | 'All'>('All');
   const [view, setView] = useState<'Month' | 'List'>('Month');
+  const [adding, setAdding] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
 
   const withGroup = useMemo(() => activities.map((a) => ({ a, g: activityGroup(a, opportunities) })), [activities, opportunities]);
   const shown = withGroup.filter((x) => x.a.start.slice(0, 7) === month && (tab === 'All' || x.g === tab)).sort((x, y) => (x.a.start < y.a.start ? -1 : 1));
@@ -44,7 +47,10 @@ export function Calendar() {
           <strong style={{ minWidth: 90, textAlign: 'center' }}>{monthLabel(month)}</strong>
           <button className="chip" aria-label="Next month" onClick={() => setMonth(nextMonth(month))}>›</button>
           <button className="chip" onClick={() => setMonth(monthKey(today))}>Today</button>
+          <button className="btn" onClick={() => setAdding(month === monthKey(today) ? today : `${month}-01` < today ? today : `${month}-01`)}>New activity</button>
         </div>} />
+      {saved && <div className="notice ok" role="status">Activity added to the calendar.</div>}
+      {adding && <PlanActivitySheet date={adding} onClose={(ok) => { setAdding(null); setSaved(ok); }} />}
       <div className="filters" style={{ justifyContent: 'space-between' }}>
         <div role="tablist" aria-label="Company" style={{ display: 'flex', gap: 6 }}>
           {(['All', ...GROUPS] as const).map((g) => (
@@ -62,7 +68,9 @@ export function Calendar() {
             const items = shown.filter((x) => x.a.start.slice(0, 10) === d);
             return (
               <div key={d} className={`${d.slice(0, 7) !== month ? 'out' : ''} ${d === today ? 'today' : ''}`}>
-                <span className="lbl">{Number(d.slice(8))}</span>
+                {d >= today
+                  ? <button className="daynum" aria-label={`Add an activity on ${d}`} title="Add an activity" onClick={() => setAdding(d)}>{Number(d.slice(8))}<span aria-hidden>+</span></button>
+                  : <span className="lbl">{Number(d.slice(8))}</span>}
                 {items.slice(0, 4).map(({ a, g }) => (
                   <div key={a.id} className="ev" tabIndex={0} aria-label={`${a.ownerName}, ${time(a.start)}, ${a.subject}, ${a.location ?? ''}`}>
                     <span className="ini" style={{ background: g ? GROUP_COLOURS[g] : '#64748B' }}>{initials(a.ownerName)}</span>
