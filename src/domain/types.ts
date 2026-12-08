@@ -44,6 +44,8 @@ export interface Account {
   province: string | null;
   level: 'Metro' | 'District' | 'Local' | null;
   demarcationCode: string | null;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface Contact {

@@ -12,19 +12,19 @@ const PEOPLE: Person[] = [
   { id: 'u4', name: 'Karin van Wyk' }, { id: 'u5', name: 'Andre Botha' }, { id: 'u6', name: 'Bongani Zulu' }, { id: 'u7', name: 'Nadia Jacobs' },
 ];
 
-const MUNICIPALITIES: [string, string, Account['level']][] = [
-  ['Great Kei Local Municipality', 'Eastern Cape', 'Local'], ['Enoch Mgijima Local Municipality', 'Eastern Cape', 'Local'],
-  ['Senqu Local Municipality', 'Eastern Cape', 'Local'], ['Umzimvubu Local Municipality', 'Eastern Cape', 'Local'],
-  ['Buffalo City Metropolitan Municipality', 'Eastern Cape', 'Metro'], ['Amathole District Municipality', 'Eastern Cape', 'District'],
-  ['Tokologo Local Municipality', 'Free State', 'Local'], ['Mangaung Metropolitan Municipality', 'Free State', 'Metro'],
-  ['Matjhabeng Local Municipality', 'Free State', 'Local'], ['City of Ekurhuleni Metropolitan Municipality', 'Gauteng', 'Metro'],
-  ['Emfuleni Local Municipality', 'Gauteng', 'Local'], ['Msunduzi Local Municipality', 'KwaZulu-Natal', 'Local'],
-  ['uMhlathuze Local Municipality', 'KwaZulu-Natal', 'Local'], ['Newcastle Local Municipality', 'KwaZulu-Natal', 'Local'],
-  ['Polokwane Local Municipality', 'Limpopo', 'Local'], ['Thulamela Local Municipality', 'Limpopo', 'Local'],
-  ['City of Mbombela Local Municipality', 'Mpumalanga', 'Local'], ['Steve Tshwete Local Municipality', 'Mpumalanga', 'Local'],
-  ['Rustenburg Local Municipality', 'North West', 'Local'], ['JB Marks Local Municipality', 'North West', 'Local'],
-  ['Sol Plaatje Local Municipality', 'Northern Cape', 'Local'], ['Dawid Kruiper Local Municipality', 'Northern Cape', 'Local'],
-  ['Drakenstein Local Municipality', 'Western Cape', 'Local'], ['George Local Municipality', 'Western Cape', 'Local'],
+const MUNICIPALITIES: [string, string, Account['level'], number, number][] = [
+  ['Great Kei Local Municipality', 'Eastern Cape', 'Local', -32.58, 27.9], ['Enoch Mgijima Local Municipality', 'Eastern Cape', 'Local', -31.9, 26.88],
+  ['Senqu Local Municipality', 'Eastern Cape', 'Local', -30.71, 27.22], ['Umzimvubu Local Municipality', 'Eastern Cape', 'Local', -30.81, 29.37],
+  ['Buffalo City Metropolitan Municipality', 'Eastern Cape', 'Metro', -33.02, 27.91], ['Amathole District Municipality', 'Eastern Cape', 'District', -32.75, 27.45],
+  ['Tokologo Local Municipality', 'Free State', 'Local', -28.67, 25.76], ['Mangaung Metropolitan Municipality', 'Free State', 'Metro', -29.12, 26.21],
+  ['Matjhabeng Local Municipality', 'Free State', 'Local', -27.98, 26.73], ['City of Ekurhuleni Metropolitan Municipality', 'Gauteng', 'Metro', -26.22, 28.17],
+  ['Emfuleni Local Municipality', 'Gauteng', 'Local', -26.7, 27.84], ['Msunduzi Local Municipality', 'KwaZulu-Natal', 'Local', -29.6, 30.38],
+  ['uMhlathuze Local Municipality', 'KwaZulu-Natal', 'Local', -28.78, 32.04], ['Newcastle Local Municipality', 'KwaZulu-Natal', 'Local', -27.76, 29.93],
+  ['Polokwane Local Municipality', 'Limpopo', 'Local', -23.9, 29.45], ['Thulamela Local Municipality', 'Limpopo', 'Local', -22.95, 30.48],
+  ['City of Mbombela Local Municipality', 'Mpumalanga', 'Local', -25.47, 30.97], ['Steve Tshwete Local Municipality', 'Mpumalanga', 'Local', -25.77, 29.46],
+  ['Rustenburg Local Municipality', 'North West', 'Local', -25.67, 27.24], ['JB Marks Local Municipality', 'North West', 'Local', -26.71, 27.1],
+  ['Sol Plaatje Local Municipality', 'Northern Cape', 'Local', -28.74, 24.76], ['Dawid Kruiper Local Municipality', 'Northern Cape', 'Local', -28.45, 21.25],
+  ['Drakenstein Local Municipality', 'Western Cape', 'Local', -33.73, 18.97], ['George Local Municipality', 'Western Cape', 'Local', -33.96, 22.46],
 ];
 
 const DEALS = ['Billing system upgrade', 'Support SLA renewal', 'Asset verification', 'Hosted server', 'Financial system rollout',
@@ -48,7 +48,7 @@ function endOfMonthOffset(today: IsoDate, monthOffset: number): IsoDate {
 export function buildSampleData(today: IsoDate, seed = 42) {
   const r = rng(seed);
   const pick = <T,>(a: readonly T[]) => a[Math.floor(r() * a.length)];
-  const accounts: Account[] = MUNICIPALITIES.map(([name, province, level], i) => ({ id: `a${i + 1}`, name, province, level, demarcationCode: null }));
+  const accounts: Account[] = MUNICIPALITIES.map(([name, province, level, latitude, longitude], i) => ({ id: `a${i + 1}`, name, province, level, demarcationCode: null, latitude, longitude }));
   const contacts: Contact[] = accounts.flatMap((a, i) => [
     { id: `c${i}m`, fullName: `Contact ${i + 1}A`, jobTitle: 'Municipal Manager', accountId: a.id, phone: '000 000 0000', email: `mm${i + 1}@example.org` },
     { id: `c${i}f`, fullName: `Contact ${i + 1}B`, jobTitle: 'Chief Financial Officer', accountId: a.id, phone: '000 000 0000', email: `cfo${i + 1}@example.org` },

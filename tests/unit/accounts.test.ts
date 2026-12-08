@@ -3,7 +3,7 @@ import { summariseAccounts } from '../../src/domain/accounts';
 import type { Account, Activity, Contract } from '../../src/domain/types';
 import { opp, won } from './factory';
 
-const acc = (id: string): Account => ({ id, name: id, province: null, level: null, demarcationCode: null });
+const acc = (id: string): Account => ({ id, name: id, province: null, level: null, demarcationCode: null, latitude: null, longitude: null });
 const T = '2026-12-08';
 const act = (regardingId: string, day: string): Activity => ({ id: day, kind: 'Appointment', subject: '', location: null, start: `${day}T09:00:00+02:00`, end: null, ownerId: 'u', ownerName: '', regardingId, regardingName: null, state: 'Completed' });
 const contract = (clientId: string, company: Contract['company'], status: Contract['status']): Contract => ({ id: 'k', name: '', number: null, clientId, clientName: '', company, ownerId: 'u', ownerName: '', type: null, startDate: null, endDate: null, value: null, status, sourceOpportunityId: null, renewalOpportunityId: null });

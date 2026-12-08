@@ -14,7 +14,7 @@ export const OPPORTUNITY_COLUMNS = [
   'cra0c_proposalsubmissiondeadline', 'opportunityratingcode', 'description', 'createdon',
 ] as const;
 
-export const ACCOUNT_COLUMNS = ['accountid', 'name', 'address1_stateorprovince', 'cra0c_dermacationcode'] as const;
+export const ACCOUNT_COLUMNS = ['accountid', 'name', 'address1_stateorprovince', 'cra0c_dermacationcode', 'address1_latitude', 'address1_longitude'] as const;
 export const CONTACT_COLUMNS = ['contactid', 'fullname', 'jobtitle', '_parentcustomerid_value', 'telephone1', 'emailaddress1'] as const;
 export const APPOINTMENT_COLUMNS = ['activityid', 'subject', 'location', 'scheduledstart', 'scheduledend', '_ownerid_value', '_regardingobjectid_value', 'statecode'] as const;
 
@@ -88,6 +88,8 @@ export function mapAccount(r: Row): Account {
     province: str(r.address1_stateorprovince),
     level: null,
     demarcationCode: str(r.cra0c_dermacationcode),
+    latitude: num(r.address1_latitude),
+    longitude: num(r.address1_longitude),
   };
 }
 
