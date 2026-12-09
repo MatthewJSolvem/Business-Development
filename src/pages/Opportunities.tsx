@@ -1,3 +1,4 @@
+import { Table } from '../ui/Table';
 import { canEdit } from '../domain/permissions';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -7,6 +8,9 @@ import { GROUPS, groupOf } from '../domain/groups';
 import { closeTiming } from '../domain/measures';
 import type { CompanyGroup, Opportunity } from '../domain/types';
 import { PageHead } from '../ui/bits';
+import { MonthPicker } from '../ui/MonthPicker';
+import { usePeriod } from '../app/period';
+import { monthKey } from '../domain/dates';
 import { CloseForm } from './CloseForm';
 
 type StateFilter = 'Open' | 'Won' | 'Lost' | 'All';
@@ -19,13 +23,21 @@ export function Opportunities() {
   const [group, setGroup] = useState<CompanyGroup | 'All'>('All');
   const [mineOnly, setMineOnly] = useState(false);
   const [text, setText] = useState('');
+  const [anyMonth, setAnyMonth] = useState(true);
+  const { monthSet } = usePeriod();
+  // Open deals count in their expected close month; won and lost deals in the month they closed (as in Sales summary).
+  const inMonths = (o: Opportunity) => {
+    if (anyMonth) return true;
+    const d = o.state === 'Open' ? o.expectedCloseDate : o.actualCloseDate;
+    return !!d && monthSet.has(monthKey(d));
+  };
   const selectedId = params.get('open');
   const [closing, setClosing] = useState(false);
 
   const list = useMemo(() => opportunities.filter((o) =>
-    (state === 'All' || o.state === state) && (group === 'All' || groupOf(o.company) === group) && (!mineOnly || o.ownerId === me?.id) &&
+    (state === 'All' || o.state === state) && inMonths(o) && (group === 'All' || groupOf(o.company) === group) && (!mineOnly || o.ownerId === me?.id) &&
     (!text || `${o.name} ${o.clientName} ${o.ownerName}`.toLowerCase().includes(text.toLowerCase())),
-  ), [opportunities, state, group, mineOnly, text, me]);
+  ), [opportunities, state, group, mineOnly, text, me, anyMonth, monthSet]);
   const total = list.reduce((t, o) => t + (o.forecast ?? 0), 0);
   const sel = opportunities.find((o) => o.id === selectedId) ?? null;
   const isOwner = !!sel && canEdit(sel, me);
@@ -35,6 +47,7 @@ export function Opportunities() {
     <>
       <PageHead title="Opportunities" right={<Link className="btn" to="/opportunities/new">New opportunity</Link>} />
       <div className="filters">
+        <MonthPicker today={today} anyMonth={anyMonth} onAnyMonth={setAnyMonth} />
         <div className="field">Status
           <div style={{ display: 'flex', gap: 6 }}>{(['Open', 'Won', 'Lost', 'All'] as const).map((s) => <button key={s} className={s === state ? 'chip on' : 'chip'} aria-pressed={s === state} onClick={() => setState(s)}>{s}</button>)}</div>
         </div>
@@ -46,7 +59,7 @@ export function Opportunities() {
       </div>
       <section className="row">
         <div className="card flush" style={{ flex: '999 1 640px', overflowX: 'auto' }}>
-          <table>
+          <Table>
             <thead><tr><th>Opportunity</th><th>Client</th><th>Company</th><th>Sales type</th><th>Owner</th><th className="num">Forecast</th><th>Expected close</th><th>Status</th><th>Timing</th></tr></thead>
             <tbody>
               {list.map((o) => (
@@ -58,7 +71,7 @@ export function Opportunities() {
               ))}
               <tr className="total"><td colSpan={5}>Total ({list.length})</td><td className="num">{rand(total)}</td><td colSpan={3} /></tr>
             </tbody>
-          </table>
+          </Table>
         </div>
         {sel && (
           <aside className="card" aria-label="Opportunity details" style={{ flex: '1 0 340px', maxWidth: 440, display: 'flex', flexDirection: 'column', gap: 12 }}>

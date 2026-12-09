@@ -1,3 +1,4 @@
+import { Table } from '../ui/Table';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../app/data';
@@ -123,7 +124,7 @@ export function ColdCalling() {
 
       {tab === 'Responses' && (
         <section className="card flush">
-          <table>
+          <Table>
             <thead><tr><th>Response</th><th className="num">Calls</th><th className="num">Share</th></tr></thead>
             <tbody>
               {RESPONSE_OPTIONS.map((o) => {
@@ -132,13 +133,13 @@ export function ColdCalling() {
               })}
             </tbody>
             <tfoot><tr><th>Total</th><th className="num">{shownCalls.length}</th><th /></tr></tfoot>
-          </table>
+          </Table>
         </section>
       )}
 
       {tab === 'Provinces' && (
         <section className="card flush">
-          <table>
+          <Table>
             <thead><tr><th>Province</th><th className="num">Targets</th><th className="num">Called</th><th className="num">Decision-maker</th><th className="num">Interested</th><th className="num">Meetings</th><th className="num">Coverage</th></tr></thead>
             <tbody>
               {provinces.filter((p) => province === 'All' || p === province).map((p) => {
@@ -147,13 +148,13 @@ export function ColdCalling() {
               })}
             </tbody>
             <tfoot><tr><th>Total</th><th className="num">{f.targets}</th><th className="num">{f.called}</th><th className="num">{f.decisionMaker}</th><th className="num">{f.positive}</th><th className="num">{f.meetings}</th><th className="num">{percent(f.targets ? f.called / f.targets : null)}</th></tr></tfoot>
-          </table>
+          </Table>
         </section>
       )}
 
       {tab === 'Call list' && (
         <section className="card flush" aria-label="Call list">
-          <table>
+          <Table>
             <thead><tr><th>Date</th><th>Municipality</th><th>Province</th><th>Caller</th><th>Reached</th><th>Response</th></tr></thead>
             <tbody>
               {[...shownCalls].sort((a, b) => (a.date < b.date ? 1 : -1)).map((c) => {
@@ -161,14 +162,14 @@ export function ColdCalling() {
                 return <tr key={c.id}><td>{shortDate(c.date)}</td><td><Place id={c.accountId} name={t?.municipality ?? ''} /></td><td>{t?.province ?? '–'}</td><td>{c.callerName}</td><td>{c.reached}</td><td>{c.response ?? '–'}</td></tr>;
               })}
             </tbody>
-          </table>
+          </Table>
           <p className="lbl" style={{ padding: '12px 20px', margin: 0 }}>{shownCalls.length} calls match the filters.</p>
         </section>
       )}
 
       {tab === 'Follow-ups' && (
         <section className="card flush" aria-label="Follow-ups">
-          <table>
+          <Table>
             <thead><tr><th>Follow up</th><th>Municipality</th><th>Next step</th><th>Last response</th><th>Caller</th><th>Incumbent</th></tr></thead>
             <tbody>
               {scoped.filter((t) => t.followUp && !t.existingClientGroup && (caller === 'All' || t.callerName === caller)).sort((a, b) => (a.followUp! < b.followUp! ? -1 : 1)).map((t) => {
@@ -182,7 +183,7 @@ export function ColdCalling() {
                 );
               })}
             </tbody>
-          </table>
+          </Table>
         </section>
       )}
     </>

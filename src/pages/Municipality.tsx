@@ -1,3 +1,4 @@
+import { Table } from '../ui/Table';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useData } from '../app/data';
@@ -45,18 +46,18 @@ export function Municipality() {
           <div className="card flush">
             <div className="card-head"><h2>Opportunities</h2><Chips label="Show" options={FILTERS} value={flt} onChange={setFlt} /></div>
             <div style={{ overflowX: 'auto' }}>
-              <table>
+              <Table>
                 <thead><tr><th>Opportunity</th><th>Company</th><th>Sales type</th><th>Owner</th><th className="num">Forecast</th><th className="num">Actual</th><th>Status</th><th>Close date</th></tr></thead>
                 <tbody>{shown.map((o) => <tr key={o.id}><td><Link to={`/opportunities?open=${o.id}`}>{o.name}</Link></td><td>{o.company ?? '–'}</td><td>{o.salesType ?? '–'}</td><td>{o.ownerName}</td><td className="num">{o.forecast === null ? '–' : rand(o.forecast)}</td><td className="num">{o.actual === null ? '–' : rand(o.actual)}</td><td>{o.status}</td><td>{shortDate(o.actualCloseDate ?? o.expectedCloseDate)}</td></tr>)}</tbody>
-              </table>
+              </Table>
             </div>
           </div>
           <div className="card flush">
             <div className="card-head"><h2>Contracts</h2><Link to="/contracts">All contracts</Link></div>
-            <table>
+            <Table>
               <thead><tr><th>Contract</th><th>Company</th><th>Start</th><th>End</th><th className="num">Value</th><th>Status</th></tr></thead>
               <tbody>{mineContracts.map((c) => <tr key={c.id}><td>{c.name}</td><td>{c.company ?? '–'}</td><td>{shortDate(c.startDate)}</td><td>{shortDate(c.endDate)}</td><td className="num">{c.value === null ? '–' : rand(c.value)}</td><td>{c.status}</td></tr>)}</tbody>
-            </table>
+            </Table>
             {mineContracts.length === 0 && <p className="lbl" style={{ padding: '0 20px 16px' }}>No contracts.</p>}
           </div>
         </div>

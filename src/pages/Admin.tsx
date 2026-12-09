@@ -1,3 +1,4 @@
+import { Table } from '../ui/Table';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getConnector } from '../app/connection';
@@ -54,7 +55,7 @@ export function Admin() {
           <Chips label="Change" options={ACTIONS} value={action} onChange={setAction} />
         </div>
         <section className="card flush" aria-label="Change log">
-          <table>
+          <Table>
             <thead><tr><th>When</th><th>Who</th><th>Record</th><th>Change</th><th>Field</th><th>Before</th><th>After</th></tr></thead>
             <tbody>
               {shown.map((c) => (
@@ -65,7 +66,7 @@ export function Admin() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
           <p className="lbl" style={{ padding: '12px 20px', margin: 0 }}>Showing {shown.length} of {changes.length} changes.</p>
         </section>
       </>) : (
@@ -115,7 +116,7 @@ function ConnectionCheck() {
       {results && (
         <section className="card flush" aria-label="Check results">
           <div className="card-head"><h2>{fails ? `${fails} problem${fails > 1 ? 's' : ''} to fix` : 'Ready for read-only live data'}</h2><span className="lbl">{results.length} checks, {warns} warning{warns === 1 ? '' : 's'}</span></div>
-          <table>
+          <Table>
             <tbody>
               {results.map((r) => (
                 <tr key={r.name}>
@@ -124,7 +125,7 @@ function ConnectionCheck() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
           {!fails && <p className="lbl" style={{ padding: '12px 20px', margin: 0 }}>Next: set the repository variable DATA_SOURCE to readonly and run the deploy again. The site then shows live data, with saving switched off.</p>}
         </section>
       )}

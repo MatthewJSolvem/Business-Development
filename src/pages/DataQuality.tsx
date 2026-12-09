@@ -1,3 +1,4 @@
+import { Table } from '../ui/Table';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../app/data';
@@ -30,14 +31,14 @@ export function DataQuality() {
         })}
       </section>
       <section className="card flush">
-        <table>
+        <Table>
           <thead><tr><th>Opportunity</th><th>Owner</th><th className="num">Forecast</th><th>Expected close</th><th>What to fix</th></tr></thead>
           <tbody>
             {list.map(({ opportunity: o, issues }) => (
               <tr key={o.id}><td><Link to={`/opportunities?open=${o.id}`}>{o.name}</Link></td><td>{o.ownerName}</td><td className="num">{o.forecast ? rand(o.forecast) : '–'}</td><td>{shortDate(o.expectedCloseDate)}</td><td className="neg">{issues.join(', ')}</td></tr>
             ))}
           </tbody>
-        </table>
+        </Table>
         {list.length === 0 && <p className="lbl" style={{ padding: '0 20px 16px' }}>Nothing to fix.</p>}
       </section>
     </>

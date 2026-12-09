@@ -1,3 +1,4 @@
+import { Table } from '../ui/Table';
 import { useState } from 'react';
 import { useData } from '../app/data';
 import { usePeriod } from '../app/period';
@@ -32,7 +33,7 @@ export function Closed() {
       </section>
       <section className="card flush">
         <div style={{ overflowX: 'auto' }}>
-          <table>
+          <Table>
             <thead><tr><th>Opportunity</th><th>Client</th><th>Company</th><th>Owner</th><th>Outcome</th><th className="num">Forecast</th><th className="num">Actual</th><th>Closed</th><th>Timing</th></tr></thead>
             <tbody>
               {list.map((o) => (
@@ -43,7 +44,7 @@ export function Closed() {
               ))}
               <tr className="total"><td colSpan={5}>Total ({list.length})</td><td className="num">{rand(list.reduce((t, o) => t + (o.forecast ?? 0), 0))}</td><td className="num">{rand(list.reduce((t, o) => t + (o.actual ?? 0), 0))}</td><td colSpan={2} /></tr>
             </tbody>
-          </table>
+          </Table>
         </div>
       </section>
     </>

@@ -1,3 +1,4 @@
+import { Table } from '../ui/Table';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../app/data';
@@ -45,7 +46,7 @@ export function Managers() {
       <section className="card flush" aria-label="Ranking">
         <div className="card-head"><h2>Ranking</h2><span className="lbl">Ranked by actual. Click a manager to see their card first.</span></div>
         <div style={{ overflowX: 'auto' }}>
-          <table>
+          <Table>
             <thead><tr><th>Rank</th><th>BD manager</th><th className="num">Open</th><th className="num">Forecast</th><th className="num">Actual</th><th className="num">Variance</th><th className="num">Achievement</th><th className="num">Same period last year</th><th className="num">Change</th></tr></thead>
             <tbody>
               {rows.map((r, i) => (
@@ -57,7 +58,7 @@ export function Managers() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
         </div>
       </section>
       <section aria-label="Manager cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>

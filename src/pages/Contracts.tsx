@@ -1,3 +1,4 @@
+import { Table } from '../ui/Table';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../app/data';
@@ -44,7 +45,7 @@ export function Contracts() {
       </section>
       <section className="card flush">
         <div style={{ overflowX: 'auto' }}>
-          <table>
+          <Table>
             <thead><tr><th>Contract</th><th>Client</th><th>Company</th><th>Owner</th><th>Type</th><th>End date</th><th className="num">Days left</th><th className="num">Value</th><th>Status</th><th /></tr></thead>
             <tbody>
               {list.map((c) => {
@@ -63,7 +64,7 @@ export function Contracts() {
               })}
               <tr className="total"><td colSpan={7}>Total ({list.length})</td><td className="num">{rand(sum(list))}</td><td colSpan={2} /></tr>
             </tbody>
-          </table>
+          </Table>
         </div>
       </section>
       <p className="lbl">Owners get reminders 180, 90, 60 and 30 days before the end date, then weekly after it until the contract is marked Renewed or Not renewed.</p>
