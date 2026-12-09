@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../src/app/App';
 import { SampleDataSource } from '../../src/data/sample/SampleDataSource';
 import { yearEarlier } from '../../src/domain/dates';
@@ -9,6 +9,8 @@ import { dataIssues, overdueRevenue, totalActual, totalForecast } from '../../sr
 
 const TODAY = '2026-12-08';
 const PERIOD = new Set(['2026-09', '2026-10', '2026-11']);
+// These checks use three months; the app itself opens on the current month.
+beforeEach(() => sessionStorage.setItem('bd.filter.months', JSON.stringify([...PERIOD])));
 
 async function renderAt(hash: string) {
   window.location.hash = hash;

@@ -49,21 +49,21 @@ describe('the app shell', () => {
 });
 
 describe('Sales summary', () => {
-  it('shows the forecast total from the measures for the chosen months', async () => {
+  it('opens on the current month and shows its forecast total from the measures', async () => {
     const { source } = await renderAt('#/sales');
     const opps = (await source.listOpportunities()).filter((o) => o.state !== 'Lost');
-    const expected = totalForecast(opps, new Set(['2026-09', '2026-10', '2026-11']));
-    expect(screen.getAllByText('Sep – Nov 2026').length).toBeGreaterThan(0);
+    const expected = totalForecast(opps, new Set(['2026-12']));
+    expect(screen.getAllByText('Dec 2026').length).toBeGreaterThan(0);
     const tiles = screen.getByRole('region', { name: 'Totals' });
     expect(within(tiles).getByText(rand(expected))).toBeInTheDocument();
   });
 
   it('lets you pick more than one month', async () => {
     await renderAt('#/sales');
-    await userEvent.click(screen.getByRole('button', { name: /Sep – Nov 2026/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Dec' }));
-    expect(screen.getAllByText('Sep – Dec 2026').length).toBeGreaterThan(0);
-    await userEvent.click(screen.getByRole('button', { name: 'Oct' }));
+    await userEvent.click(screen.getByRole('button', { name: /Dec 2026/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Nov' }));
+    expect(screen.getAllByText('Nov – Dec 2026').length).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole('button', { name: 'Sep' }));
     expect(screen.getAllByText('Sep 2026, Nov 2026, Dec 2026').length).toBeGreaterThan(0);
   });
 
