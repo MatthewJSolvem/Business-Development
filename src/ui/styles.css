@@ -120,3 +120,14 @@ th.num .sorthead { justify-content: flex-end; }
 .sortmark { font-size: 10px; opacity: .35; }
 th[aria-sort="ascending"] .sortmark, th[aria-sort="descending"] .sortmark { opacity: 1; color: var(--blue); }
 @media print { .sortmark { display: none; } }
+
+/* PDF export: the page as shown, without the menus. */
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  .side, .topbar, .phonebar, .scrim, .sheet-back, .notice.ok { display: none !important; }
+  main { padding: 0; }
+  .card { break-inside: avoid; }
+  .card.flush { overflow: visible; }
+  button.chip:not(.on) { display: none; }
+  body::before { content: 'Business Development'; display: block; font-size: 11px; color: #475569; margin-bottom: 6px; }
+}

@@ -86,4 +86,17 @@ describe('DataverseDataSource', () => {
     await new DataverseDataSource(c).updateOpportunity('id-1', { ...emptyDraft(), name: 'Deal', proposalDeadline: '2027-01-20' });
     expect(JSON.parse(String(fetchImpl.mock.calls[1][1]!.body))).toMatchObject({ cra0c_proposalsubmissiondeadline: '2027-01-20T12:00:00+02:00' });
   });
+
+  it('finds each person\'s last activity across activities of every kind and their deal edits', async () => {
+    const { c, fetchImpl } = client([
+      json({ value: [{ _ownerid_value: 'u1', last: '2026-12-01T08:00:00Z' }, { _ownerid_value: 'u2', last: '2026-10-01T08:00:00Z' }] }),
+      json({ value: [{ _ownerid_value: 'u2', last: '2026-11-20T08:00:00Z' }] }),
+      json({ value: [{ _modifiedby_value: 'u1', last: '2026-12-07T22:30:00Z' }, { _modifiedby_value: 'u3', last: '2026-12-05T09:00:00Z' }] }),
+    ]);
+    const last = await new DataverseDataSource(c).lastActivity('2025-12-08', '2026-12-08');
+    expect(last).toEqual({ u1: '2026-12-08', u2: '2026-11-20', u3: '2026-12-05' });
+    const urls = fetchImpl.mock.calls.map((x) => decodeURIComponent(String(x[0])));
+    expect(urls[0]).toMatch(/activitypointers\?\$apply=filter\(statecode eq 1/);
+    expect(urls[2]).toMatch(/opportunities\?\$apply=.*_modifiedby_value/);
+  });
 });

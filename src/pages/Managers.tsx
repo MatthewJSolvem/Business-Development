@@ -6,7 +6,6 @@ import { usePeriod } from '../app/period';
 import { addDays, daysBetween, periodLabel, yearEarlier } from '../domain/dates';
 import { groupOf } from '../domain/groups';
 import { achievement, counts, totalActual, totalForecast } from '../domain/measures';
-import type { Activity } from '../domain/types';
 import { MonthPicker } from '../ui/MonthPicker';
 import { AchievementPill, Money, PageHead } from '../ui/bits';
 import { GroupSelect, type GroupChoice } from '../ui/filters';
@@ -16,8 +15,8 @@ export function Managers() {
   const { months, monthSet } = usePeriod();
   const [group, setGroup] = useState<GroupChoice>('All');
   const [picked, setPicked] = useState<string | null>(null);
-  const [acts, setActs] = useState<Activity[]>([]);
-  useEffect(() => { void source.listActivities(addDays(today, -120), addDays(today, 1)).then(setActs).catch(() => setActs([])); }, [source, today]);
+  const [lastDay, setLastDay] = useState<Record<string, string>>({});
+  useEffect(() => { void source.lastActivity(addDays(today, -365), today).then(setLastDay).catch(() => setLastDay({})); }, [source, today]);
 
   const lastYear = useMemo(() => new Set(yearEarlier(months)), [months]);
   const inGroup = opportunities.filter((o) => group === 'All' || groupOf(o.company) === group);
@@ -26,7 +25,7 @@ export function Managers() {
   const rows = [...new Set(inGroup.map((o) => o.ownerId))].map((id) => {
     const all = inGroup.filter((o) => o.ownerId === id), mine = base.filter((o) => o.ownerId === id);
     const f = totalForecast(mine, monthSet), a = totalActual(mine, monthSet), ly = totalActual(mine, lastYear);
-    const last = acts.filter((x) => x.ownerId === id && x.start.slice(0, 10) <= today).map((x) => x.start.slice(0, 10)).sort().pop() ?? null;
+    const last = lastDay[id] ?? null;
     const c = counts(all);
     return {
       id, name: all[0].ownerName, f, a, ly, open: c.open, won: c.won, lost: c.lost,
@@ -73,7 +72,7 @@ export function Managers() {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
                 <div><div style={{ fontSize: 22, fontWeight: 700 }}>{r.open}</div><div className="lbl">Open deals</div></div>
-                <div><div style={{ fontSize: 22, fontWeight: 700 }} className={r.sinceContact !== null && r.sinceContact > 7 ? 'neg' : undefined}>{r.sinceContact === null ? '–' : `${r.sinceContact}d`}</div><div className="lbl">Since last activity</div></div>
+                <div><div style={{ fontSize: 22, fontWeight: 700 }} className={r.sinceContact !== null && r.sinceContact > 7 ? 'neg' : undefined}>{r.sinceContact === null ? '–' : `${r.sinceContact}d`}</div><div className="lbl" title="Days since the last appointment, call, email or task they own, or the last change they made to a deal (past year)">Since last activity</div></div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <span className="lbl" style={{ fontWeight: 600 }}>Opportunities by status</span>
