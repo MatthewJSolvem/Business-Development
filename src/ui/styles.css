@@ -111,6 +111,16 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #F8FAFC; }
 .brand-mark { font-size: 13px; flex: none; }
 @media (min-width: 801px) { .sheet-back { align-items: center; } .sheet { border-radius: 16px; } }
 
+/* Sortable column headers */
+th.sortable { padding: 0; }
+.sorthead { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 4px; width: 100%; padding: 10px 12px; cursor: pointer; }
+th.num .sorthead { justify-content: flex-end; }
+.sorthead:hover { color: var(--ink, #0F172A); }
+.sorthead:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.sortmark { font-size: 10px; opacity: .35; }
+th[aria-sort="ascending"] .sortmark, th[aria-sort="descending"] .sortmark { opacity: 1; color: var(--blue); }
+@media print { .sortmark { display: none; } }
+
 /* PDF export: the page as shown, without the menus. */
 @media print {
   @page { size: A4 landscape; margin: 12mm; }

@@ -19,7 +19,7 @@ describe('Excel export', () => {
 
   it('keeps header, rows and totals in order, with spanned cells lined up', () => {
     const t = document.createElement('table');
-    t.innerHTML = '<thead><tr><th>Client</th><th class="num">Forecast</th><th>Close</th></tr></thead><tbody><tr><td>Great Kei</td><td class="num">R 1,000</td><td>8 Dec</td></tr><tr class="total"><td colspan="1">Total</td><td class="num">R 1,000</td><td></td></tr></tbody>';
+    t.innerHTML = '<thead><tr><th>Client<span class="sortmark">▲</span></th><th class="num">Forecast<span class="sortmark">↕</span></th><th>Close</th></tr></thead><tbody><tr><td>Great Kei</td><td class="num">R 1,000</td><td>8 Dec</td></tr><tr class="total"><td colspan="1">Total</td><td class="num">R 1,000</td><td></td></tr></tbody>';
     const rows = tableRows(t);
     expect(rows[0]).toMatchObject([{ value: 'Client', fontWeight: 'bold' }, { value: 'Forecast' }, { value: 'Close' }]);
     expect(rows[1]).toMatchObject([{ value: 'Great Kei' }, { value: 1000, type: Number }, { value: '8 Dec' }]);

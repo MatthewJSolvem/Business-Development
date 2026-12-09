@@ -1,3 +1,4 @@
+import { Table } from '../ui/Table';
 import { useState } from 'react';
 import { useData } from '../app/data';
 import { usePeriod } from '../app/period';
@@ -51,13 +52,13 @@ export function Trends() {
         <div style={{ display: 'flex', gap: 24, padding: '0 8px' }}>{rows.map((r) => <span key={r.m} style={{ flex: 1, textAlign: 'center' }} className="lbl">{monthLabel(r.m)}</span>)}</div>
       </section>
       <section className="card flush">
-        <table>
+        <Table>
           <thead><tr><th>Month</th><th className="num">Forecast</th><th className="num">Actual</th><th className="num">Variance</th><th className="num">Achievement</th></tr></thead>
           <tbody>
             {rows.map((r) => <tr key={r.m}><td>{monthLabel(r.m)}</td><td className="num"><Money value={r.forecast} /></td><td className="num"><Money value={r.actual} /></td><td className="num"><Money value={r.actual - r.forecast} signed /></td><td className="num"><AchievementPill ratio={achievement(r.actual, r.forecast)} /></td></tr>)}
             <tr className="total"><td>Total</td><td className="num"><Money value={tf} /></td><td className="num"><Money value={ta} /></td><td className="num"><Money value={ta - tf} signed /></td><td className="num"><AchievementPill ratio={achievement(ta, tf)} /></td></tr>
           </tbody>
-        </table>
+        </Table>
       </section>
       <section className="tiles">
         <Tile label="Overdue revenue" value={<span className="neg"><Money value={overdueRevenue(inGroup, today)} /></span>} sub={`${overdue.length} open deals past their expected close date`} />

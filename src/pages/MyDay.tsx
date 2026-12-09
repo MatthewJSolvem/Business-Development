@@ -1,3 +1,4 @@
+import { Table } from '../ui/Table';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../app/data';
@@ -47,21 +48,21 @@ export function MyDay() {
       </section>
       <section className="card flush">
         <div className="card-head"><h2>Follow-ups due</h2><Link to="/overdue">See all overdue</Link></div>
-        <table>
+        <Table>
           <thead><tr><th>Client</th><th>Opportunity</th><th className="num">Forecast</th><th className="num">Days late</th></tr></thead>
           <tbody>{overdue.slice(0, 8).map((o) => <tr key={o.id}><td>{o.clientName}</td><td><Link to={`/opportunities?open=${o.id}`}>{o.name}</Link></td><td className="num">{o.forecast === null ? '–' : rand(o.forecast)}</td><td className="num neg">{daysBetween(o.expectedCloseDate!, today)}</td></tr>)}</tbody>
-        </table>
+        </Table>
         {overdue.length === 0 && <p className="lbl" style={{ padding: '0 20px 16px' }}>Nothing overdue.</p>}
       </section>
       <section className="card flush">
         <div className="card-head"><h2>Closing this month</h2></div>
-        <table>
+        <Table>
           <thead><tr><th>Client</th><th>Opportunity</th><th>Sales type</th><th className="num">Forecast</th><th>Expected close</th></tr></thead>
           <tbody>
             {closing.map((o) => <tr key={o.id}><td>{o.clientName}</td><td><Link to={`/opportunities?open=${o.id}`}>{o.name}</Link></td><td>{o.salesType ?? 'Not set'}</td><td className="num">{o.forecast === null ? '–' : rand(o.forecast)}</td><td>{shortDate(o.expectedCloseDate)}</td></tr>)}
             <tr className="total"><td colSpan={3}>Total</td><td className="num">{rand(closingTotal)}</td><td /></tr>
           </tbody>
-        </table>
+        </Table>
       </section>
     </>
   );

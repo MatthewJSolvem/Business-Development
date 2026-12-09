@@ -59,7 +59,7 @@ describe('Opportunity map', () => {
 
   it('shows only won pins when asked', async () => {
     await renderAt('#/map');
-    await userEvent.click(screen.getByRole('button', { name: 'Won' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Won', pressed: false }));
     expect(screen.queryAllByRole('button', { name: /, in progress$/ })).toHaveLength(0);
   });
 });

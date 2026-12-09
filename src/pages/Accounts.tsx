@@ -1,3 +1,4 @@
+import { Table } from '../ui/Table';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../app/data';
@@ -41,7 +42,7 @@ export function Accounts() {
       {tab === 'Accounts' ? (
         <section className="card flush">
           <div style={{ overflowX: 'auto' }}>
-            <table>
+            <Table>
               <thead><tr><th>Account</th><th>Province</th><th>Level</th><th>Served by</th><th>Relationship</th><th className="num">Open deals</th><th className="num">Open forecast</th><th>Last contact</th><th>Owner</th></tr></thead>
               <tbody>
                 {shown.map((r) => (
@@ -55,16 +56,16 @@ export function Accounts() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           </div>
           <p className="lbl" style={{ padding: '12px 20px', margin: 0 }}>Showing {shown.length} of {rows.length} accounts. Click a name to open its page.</p>
         </section>
       ) : (
         <section className="card flush">
-          <table>
+          <Table>
             <thead><tr><th>Name</th><th>Role</th><th>Account</th><th>Phone</th><th>Email</th></tr></thead>
             <tbody>{people.map((c) => <tr key={c.id}><td style={{ fontWeight: 600 }}>{c.fullName}</td><td>{c.jobTitle ?? '–'}</td><td>{c.accountId ? <Link to={`/accounts/${c.accountId}`}>{byId.get(c.accountId)?.name}</Link> : '–'}</td><td>{c.phone ?? '–'}</td><td>{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : '–'}</td></tr>)}</tbody>
-          </table>
+          </Table>
         </section>
       )}
     </>

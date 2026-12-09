@@ -1,3 +1,4 @@
+import { Table } from '../ui/Table';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../app/data';
@@ -33,7 +34,7 @@ export function Overdue() {
       </section>
       <section className="card flush">
         <div style={{ overflowX: 'auto' }}>
-          <table>
+          <Table>
             <thead><tr><th>Opportunity</th><th>Client</th><th>Company</th><th>Owner</th><th className="num">Forecast</th><th>Expected close</th><th className="num">Days late</th></tr></thead>
             <tbody>
               {list.map(({ o, late }) => (
@@ -42,7 +43,7 @@ export function Overdue() {
               ))}
               <tr className="total"><td colSpan={4}>Total ({list.length})</td><td className="num">{rand(total)}</td><td colSpan={2} /></tr>
             </tbody>
-          </table>
+          </Table>
         </div>
       </section>
     </>

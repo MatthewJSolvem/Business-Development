@@ -16,7 +16,10 @@ export function cellNumber(text: string): { value: number; percent: boolean } | 
 /** The rows of an HTML table as Excel rows, exactly as shown (so the filters on screen apply). */
 export function tableRows(table: HTMLTableElement): Row[] {
   return [...table.rows].map((tr) => [...tr.cells].flatMap((cell) => {
-    const text = (cell.textContent ?? '').replace(/\s+/g, ' ').replace(/^[▸▾▶▼›]\s*/, '').trim();
+    // Leave out what only decorates the screen: group arrows and the sort marks in column headers.
+    const shown = cell.cloneNode(true) as HTMLElement;
+    shown.querySelectorAll('.sortmark').forEach((m) => m.remove());
+    const text = (shown.textContent ?? '').replace(/\s+/g, ' ').replace(/^[▸▾▶▼›]\s*/, '').trim();
     const head = cell.tagName === 'TH' && tr.parentElement?.tagName === 'THEAD';
     const n = head ? null : cellNumber(text);
     const first = n

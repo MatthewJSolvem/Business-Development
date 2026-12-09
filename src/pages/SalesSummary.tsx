@@ -1,3 +1,4 @@
+import { Table } from '../ui/Table';
 import { Fragment, useMemo, useState } from 'react';
 import { useData } from '../app/data';
 import { usePeriod } from '../app/period';
@@ -60,7 +61,7 @@ export function SalesSummary() {
       <section className="card flush" aria-label="By company group">
         <div className="card-head"><h2>By company group</h2><span className="lbl">Click a group to see its companies</span></div>
         <div style={{ overflowX: 'auto' }}>
-          <table>
+          <Table>
             <thead><tr><th>Company group</th><th className="num">Forecast</th><th className="num">Actual</th><th className="num">Variance</th><th className="num">Achievement</th></tr></thead>
             <tbody>
               {groups.map((g) => (
@@ -82,7 +83,7 @@ export function SalesSummary() {
               <tr className="total"><td>Total</td><td className="num"><Money value={total.forecast} /></td><td className="num"><Money value={total.actual} /></td>
                 <td className="num"><Money value={total.actual - total.forecast} signed /></td><td className="num"><AchievementPill ratio={ratio} /></td></tr>
             </tbody>
-          </table>
+          </Table>
         </div>
       </section>
       <section className="row">

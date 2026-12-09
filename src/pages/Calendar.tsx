@@ -1,3 +1,4 @@
+import { Table } from '../ui/Table';
 import { useMemo, useState } from 'react';
 import { useData } from '../app/data';
 import { addDays, monthKey, monthLabel, nextMonth, previousMonth } from '../domain/dates';
@@ -88,10 +89,10 @@ export function Calendar() {
         </section>
       ) : (
         <section className="card flush">
-          <table>
+          <Table>
             <thead><tr><th>Date</th><th>Time</th><th>Who</th><th>Company</th><th>What</th><th>Where</th></tr></thead>
             <tbody>{shown.map(({ a, g }) => <tr key={a.id}><td>{a.start.slice(0, 10)}</td><td>{time(a.start)}</td><td>{a.ownerName}</td><td>{g ?? '–'}</td><td>{a.subject}</td><td>{a.location ?? '–'}</td></tr>)}</tbody>
-          </table>
+          </Table>
           {shown.length === 0 && <p className="lbl" style={{ padding: '0 20px 16px' }}>No activities this month.</p>}
         </section>
       )}

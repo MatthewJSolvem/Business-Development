@@ -1,3 +1,4 @@
+import { Table } from '../ui/Table';
 import { locate } from '../domain/locate';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -86,7 +87,7 @@ export function MapPage() {
           <p className="lbl" style={{ margin: '8px 0 0' }}>Filled pin = won in the chosen months · hollow pin = in progress. Click a province to highlight it.{unplaced > 0 && ` ${unplaced} deals are not shown because their client isn't a municipality the map recognises (${missing.slice(0, 5).join(', ')}${missing.length > 5 ? ` and ${missing.length - 5} more` : ''}).`}</p>
         </div>
         <aside className="card flush" style={{ flex: '1 0 400px' }}>
-          <table style={{ whiteSpace: 'nowrap' }}>
+          <Table style={{ whiteSpace: 'nowrap' }}>
             <thead><tr><th>Province</th><th className="num">Won</th><th className="num">Won value</th><th className="num">In progress</th><th className="num">Forecast</th></tr></thead>
             <tbody>
               {PROVINCES.map((p) => p.name).sort().map((name) => {
@@ -98,7 +99,7 @@ export function MapPage() {
                 );
               })}
             </tbody>
-          </table>
+          </Table>
         </aside>
       </section>
     </>
