@@ -1,3 +1,4 @@
+import { useSticky } from '../app/sticky';
 import { Table } from '../ui/Table';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -16,10 +17,10 @@ const REL_CLASS: Record<Relationship, string> = { Client: 'ontarget', Prospect: 
 
 export function Accounts() {
   const { accounts, contacts, opportunities, contracts, activities, today } = useData();
-  const [tab, setTab] = useState<'Accounts' | 'Contacts'>('Accounts');
-  const [rel, setRel] = useState<(typeof RELS)[number]>('All');
-  const [province, setProvince] = useState('All');
-  const [text, setText] = useState('');
+  const [tab, setTab] = useSticky<'Accounts' | 'Contacts'>('accounts.tab', 'Accounts');
+  const [rel, setRel] = useSticky<(typeof RELS)[number]>('accounts.relationship', 'All');
+  const [province, setProvince] = useSticky('accounts.province', 'All');
+  const [text, setText] = useSticky('accounts.find', '');
   const [editing, setEditing] = useState<Contact | 'new' | null>(null);
   const [saved, setSaved] = useState(false);
   const rows = useMemo(() => summariseAccounts(accounts, opportunities, contracts, activities, today), [accounts, opportunities, contracts, activities, today]);

@@ -1,5 +1,6 @@
+import { useSticky } from '../app/sticky';
 import { Table } from '../ui/Table';
-import { useState } from 'react';
+
 import { Link } from 'react-router-dom';
 import { useData } from '../app/data';
 import { daysToEnd, dueWithin, isUndecided, pastEnd } from '../domain/contracts';
@@ -14,9 +15,9 @@ const WINDOWS: [Window, string][] = [[30, 'Next 30 days'], [60, 'Next 60 days'],
 
 export function Contracts() {
   const { contracts, me, today, source } = useData();
-  const [group, setGroup] = useState<GroupChoice>('All');
-  const [win, setWin] = useState<Window>(90);
-  const [mine, setMine] = useState(false);
+  const [group, setGroup] = useSticky<GroupChoice>('group', 'All');
+  const [win, setWin] = useSticky<Window>('contracts.window', 90);
+  const [mine, setMine] = useSticky('contracts.mine', false);
   const scoped = contracts.filter((c) => (group === 'All' || groupOf(c.company) === group) && (!mine || c.ownerId === me?.id));
   const pick = (w: Window): Contract[] => (w === 'past' ? pastEnd(scoped, today) : w === 'all' ? scoped : dueWithin(scoped, today, w));
   const list = pick(win).sort((a, b) => ((a.endDate ?? '') < (b.endDate ?? '') ? -1 : 1));

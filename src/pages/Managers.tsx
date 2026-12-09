@@ -1,3 +1,4 @@
+import { useSticky } from '../app/sticky';
 import { Table } from '../ui/Table';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -13,7 +14,7 @@ import { GroupSelect, type GroupChoice } from '../ui/filters';
 export function Managers() {
   const { opportunities, source, today } = useData();
   const { months, monthSet } = usePeriod();
-  const [group, setGroup] = useState<GroupChoice>('All');
+  const [group, setGroup] = useSticky<GroupChoice>('group', 'All');
   const [picked, setPicked] = useState<string | null>(null);
   const [lastDay, setLastDay] = useState<Record<string, string>>({});
   useEffect(() => { void source.lastActivity(addDays(today, -365), today).then(setLastDay).catch(() => setLastDay({})); }, [source, today]);

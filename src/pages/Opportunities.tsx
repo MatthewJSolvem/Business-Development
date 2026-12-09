@@ -1,3 +1,4 @@
+import { useSticky } from '../app/sticky';
 import { Table } from '../ui/Table';
 import { canEdit } from '../domain/permissions';
 import { useMemo, useState } from 'react';
@@ -19,11 +20,11 @@ export function Opportunities() {
   const { opportunities, me, today } = useData();
   const [params, setParams] = useSearchParams();
   const nav = useNavigate();
-  const [state, setState] = useState<StateFilter>('Open');
-  const [group, setGroup] = useState<CompanyGroup | 'All'>('All');
-  const [mineOnly, setMineOnly] = useState(false);
-  const [text, setText] = useState('');
-  const [anyMonth, setAnyMonth] = useState(true);
+  const [state, setState] = useSticky<StateFilter>('opps.status', 'Open');
+  const [group, setGroup] = useSticky<CompanyGroup | 'All'>('group', 'All');
+  const [mineOnly, setMineOnly] = useSticky('opps.mine', false);
+  const [text, setText] = useSticky('opps.find', '');
+  const [anyMonth, setAnyMonth] = useSticky('opps.anyMonth', true);
   const { monthSet } = usePeriod();
   // Open deals count in their expected close month; won and lost deals in the month they closed (as in Sales summary).
   const inMonths = (o: Opportunity) => {

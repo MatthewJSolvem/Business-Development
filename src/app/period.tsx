@@ -1,4 +1,5 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { useSticky } from './sticky';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { monthKey, previousMonth, type MonthKey } from '../domain/dates';
 
 interface PeriodState {
@@ -13,10 +14,8 @@ const Ctx = createContext<PeriodState | null>(null);
 /** The months picked in the month picker, shared by every screen. Several months can be picked at once. */
 export function PeriodProvider({ today, children }: { today: string; children: ReactNode }) {
   const thisMonth = monthKey(today);
-  const [months, setMonths] = useState<MonthKey[]>(() => {
-    const a = previousMonth(thisMonth), b = previousMonth(a), c = previousMonth(b);
-    return [c, b, a];
-  });
+  const a = previousMonth(thisMonth), b = previousMonth(a), c = previousMonth(b);
+  const [months, setMonths] = useSticky<MonthKey[]>('months', [c, b, a]);
   const value = useMemo<PeriodState>(() => ({
     months,
     set: (m) => setMonths([...new Set(m)].sort()),

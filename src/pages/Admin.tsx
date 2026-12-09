@@ -1,3 +1,4 @@
+import { useSticky } from '../app/sticky';
 import { Table } from '../ui/Table';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -21,10 +22,10 @@ export function Admin() {
   const tab = TABS.find((t) => t.toLowerCase().replace(/ /g, '-') === params.get('tab')) ?? 'Change log';
   const setTab = (t: Tab) => setParams({ tab: t.toLowerCase().replace(/ /g, '-') });
   const [changes, setChanges] = useState<ChangeRecord[] | null>(null);
-  const [action, setAction] = useState<(typeof ACTIONS)[number]>('All');
-  const [who, setWho] = useState('All');
-  const [days, setDays] = useState<number>(30);
-  const [text, setText] = useState('');
+  const [action, setAction] = useSticky<(typeof ACTIONS)[number]>('changes.action', 'All');
+  const [who, setWho] = useSticky('changes.who', 'All');
+  const [days, setDays] = useSticky<number>('changes.days', 30);
+  const [text, setText] = useSticky('changes.find', '');
 
   useEffect(() => {
     let live = true;

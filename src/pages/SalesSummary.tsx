@@ -1,3 +1,4 @@
+import { useSticky } from '../app/sticky';
 import { Table } from '../ui/Table';
 import { Fragment, useMemo, useState } from 'react';
 import { useData } from '../app/data';
@@ -17,7 +18,7 @@ const line = (opps: Opportunity[], m: ReadonlySet<string>): Line => ({ forecast:
 export function SalesSummary() {
   const { opportunities, today } = useData();
   const { months, monthSet } = usePeriod();
-  const [group, setGroup] = useState<CompanyGroup | 'All'>('All');
+  const [group, setGroup] = useSticky<CompanyGroup | 'All'>('group', 'All');
   const [open, setOpen] = useState<Set<CompanyGroup>>(new Set());
 
   // Like the Power BI overview, Lost deals (Out-Sold and Canceled) are left out of these totals.

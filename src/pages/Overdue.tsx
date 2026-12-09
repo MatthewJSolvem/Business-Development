@@ -1,5 +1,6 @@
+import { useSticky } from '../app/sticky';
 import { Table } from '../ui/Table';
-import { useState } from 'react';
+
 import { Link } from 'react-router-dom';
 import { useData } from '../app/data';
 import { daysBetween } from '../domain/dates';
@@ -12,8 +13,8 @@ import { GroupSelect, type GroupChoice } from '../ui/filters';
 /** Open deals whose expected close date is before the 1st of this month (the Overdue Revenue rule). */
 export function Overdue() {
   const { opportunities, me, today } = useData();
-  const [group, setGroup] = useState<GroupChoice>('All');
-  const [mine, setMine] = useState(false);
+  const [group, setGroup] = useSticky<GroupChoice>('group', 'All');
+  const [mine, setMine] = useSticky('overdue.mine', false);
   const list = overdueOpportunities(opportunities, today)
     .filter((o) => (group === 'All' || groupOf(o.company) === group) && (!mine || o.ownerId === me?.id))
     .map((o) => ({ o, late: daysBetween(o.expectedCloseDate!, today) }))

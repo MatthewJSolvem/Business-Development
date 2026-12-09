@@ -1,3 +1,4 @@
+import { useSticky } from '../app/sticky';
 import { Table } from '../ui/Table';
 import { useMemo, useState } from 'react';
 import { useData } from '../app/data';
@@ -29,9 +30,9 @@ function span(a: Activity): string {
 
 export function Calendar() {
   const { activities, opportunities, today } = useData();
-  const [month, setMonth] = useState(monthKey(today));
-  const [tab, setTab] = useState<CompanyGroup | 'All'>('All');
-  const [view, setView] = useState<'Month' | 'List'>('Month');
+  const [month, setMonth] = useSticky('calendar.month', monthKey(today));
+  const [tab, setTab] = useSticky<CompanyGroup | 'All'>('group', 'All');
+  const [view, setView] = useSticky<'Month' | 'List'>('calendar.view', 'Month');
   const [adding, setAdding] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [viewing, setViewing] = useState<Activity | null>(null);

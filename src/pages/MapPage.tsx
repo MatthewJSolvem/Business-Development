@@ -1,3 +1,4 @@
+import { useSticky } from '../app/sticky';
 import { Table } from '../ui/Table';
 import { locate } from '../domain/locate';
 import { useMemo, useState } from 'react';
@@ -19,7 +20,7 @@ export function MapPage() {
   const { opportunities, accounts, today } = useData();
   const { months, monthSet } = usePeriod();
   const [groups, setGroups] = useState<Set<CompanyGroup>>(new Set(GROUPS));
-  const [show, setShow] = useState<Show>('Both');
+  const [show, setShow] = useSticky<Show>('map.show', 'Both');
   const [province, setProvince] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const byId = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
