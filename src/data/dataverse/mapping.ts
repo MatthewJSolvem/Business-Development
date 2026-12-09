@@ -3,7 +3,8 @@ import { type ContactDraft } from '../../domain/contacts';
 import {
   codeFor, COMPANY_CODES, OPPORTUNITY_STATE_CODES, OPPORTUNITY_STATUS_CODES, RATING_CODES, SALES_TYPE_CODES,
 } from '../../domain/choices';
-import type { Account, Activity, Contact, IsoDate, Opportunity } from '../../domain/types';
+import type { Account, Activity, CompanyGroup, Contact, IsoDate, Opportunity } from '../../domain/types';
+import { GROUPS } from '../../domain/groups';
 import type { OpportunityDraft } from '../../domain/validation';
 import { formatted } from './client';
 
@@ -18,8 +19,8 @@ export const OPPORTUNITY_COLUMNS = [
 
 export const ACCOUNT_COLUMNS = ['accountid', 'name', 'address1_stateorprovince', 'cra0c_dermacationcode', 'address1_latitude', 'address1_longitude'] as const;
 export const CONTACT_COLUMNS = ['contactid', 'fullname', 'firstname', 'lastname', 'jobtitle', '_parentcustomerid_value', 'telephone1', 'emailaddress1'] as const;
-export const APPOINTMENT_COLUMNS = ['activityid', 'subject', 'location', 'scheduledstart', 'scheduledend', '_ownerid_value', '_regardingobjectid_value', 'statecode', 'description'] as const;
-export const PHONECALL_COLUMNS = ['activityid', 'subject', 'scheduledstart', 'scheduledend', 'actualend', '_ownerid_value', '_regardingobjectid_value', 'statecode', 'description'] as const;
+export const APPOINTMENT_COLUMNS = ['activityid', 'subject', 'location', 'scheduledstart', 'scheduledend', '_ownerid_value', '_regardingobjectid_value', 'statecode', 'description', 'category'] as const;
+export const PHONECALL_COLUMNS = ['activityid', 'subject', 'scheduledstart', 'scheduledend', 'actualend', '_ownerid_value', '_regardingobjectid_value', 'statecode', 'description', 'category'] as const;
 
 type Row = Record<string, unknown>;
 
@@ -134,7 +135,13 @@ export function mapAppointment(r: Row): Activity {
     regardingName: formatted(r, '_regardingobjectid_value'),
     state: choice(APPOINTMENT_STATE, r.statecode) ?? 'Open',
     note: str(r.description),
+    company: groupFromCategory(r.category),
   };
+}
+
+/** The company is kept in the activity's standard Category column, as the group's name. */
+export function groupFromCategory(v: unknown): CompanyGroup | null {
+  return GROUPS.find((g) => g === v) ?? null;
 }
 
 const PHONECALL_STATE: Record<number, Activity['state']> = { 0: 'Open', 1: 'Completed', 2: 'Canceled' };
@@ -155,6 +162,7 @@ export function mapPhoneCall(r: Row): Activity {
     regardingName: formatted(r, '_regardingobjectid_value'),
     state: choice(PHONECALL_STATE, r.statecode) ?? 'Open',
     note: str(r.description),
+    company: groupFromCategory(r.category),
   };
 }
 
@@ -168,9 +176,9 @@ export function activityEditBody(a: Activity, e: ActivityEdit): Record<string, u
   const start = `${e.date}T${e.start}:00+02:00`;
   const note = e.note.trim() || null;
   if (a.kind === 'Phone call') {
-    return { subject: e.subject.trim(), scheduledstart: start, scheduledend: start, description: note, ...(a.state === 'Completed' ? { actualend: start } : {}) };
+    return { subject: e.subject.trim(), scheduledstart: start, scheduledend: start, description: note, category: e.group, ...(a.state === 'Completed' ? { actualend: start } : {}) };
   }
-  return { subject: e.subject.trim(), scheduledstart: start, scheduledend: `${e.date}T${e.end}:00+02:00`, location: e.location.trim() || null, description: note };
+  return { subject: e.subject.trim(), scheduledstart: start, scheduledend: `${e.endDate || e.date}T${e.end}:00+02:00`, location: e.location.trim() || null, description: note, category: e.group };
 }
 
 /** A new or changed contact. The account link is always written, since every contact belongs to a municipality or account. */
@@ -195,12 +203,12 @@ export function logActivityRecords(req: LogActivityRequest, accountName: string,
     : { 'regardingobjectid_account_phonecall@odata.bind': `/accounts(${req.accountId})` };
   const out: ReturnType<typeof logActivityRecords> = [];
   if (req.kind === 'Call') {
-    out.push({ entitySet: 'phonecalls', body: { subject: logSubject(req), description: req.note.trim(), directioncode: true, actualend: now, ...phoneRegarding }, complete: { statecode: 1, statuscode: 2 } });
+    out.push({ entitySet: 'phonecalls', body: { subject: logSubject(req), description: req.note.trim(), category: req.group ?? null, directioncode: true, actualend: now, ...phoneRegarding }, complete: { statecode: 1, statuscode: 2 } });
   } else {
-    out.push({ entitySet: 'appointments', body: { subject: logSubject(req), description: req.note.trim(), location: accountName, scheduledstart: now, scheduledend: now, ...regarding }, complete: { statecode: 1, statuscode: 3 } });
+    out.push({ entitySet: 'appointments', body: { subject: logSubject(req), description: req.note.trim(), category: req.group ?? null, location: accountName, scheduledstart: now, scheduledend: now, ...regarding }, complete: { statecode: 1, statuscode: 3 } });
   }
   if (req.followUp) {
-    out.push({ entitySet: 'appointments', body: { subject: `Follow up: ${accountName}`, location: accountName, scheduledstart: `${req.followUp}T09:00:00+02:00`, scheduledend: `${req.followUp}T10:00:00+02:00`, ...regarding }, complete: null });
+    out.push({ entitySet: 'appointments', body: { subject: `Follow up: ${accountName}`, category: req.group ?? null, location: accountName, scheduledstart: `${req.followUp}T09:00:00+02:00`, scheduledend: `${req.followUp}T10:00:00+02:00`, ...regarding }, complete: null });
   }
   return out;
 }
@@ -211,7 +219,8 @@ export function planActivityBody(req: PlanActivityRequest, accountName: string):
     subject: `${req.kind}: ${req.subject.trim()}`,
     location: req.location.trim() || accountName,
     scheduledstart: `${req.date}T${req.start}:00+02:00`,
-    scheduledend: `${req.date}T${req.end}:00+02:00`,
+    scheduledend: `${req.endDate || req.date}T${req.end}:00+02:00`,
+    category: req.group ?? null,
     ...(req.note.trim() ? { description: req.note.trim() } : {}),
     ...(req.opportunityId
       ? { 'regardingobjectid_opportunity_appointment@odata.bind': `/opportunities(${req.opportunityId})` }

@@ -104,13 +104,13 @@ describe('DataverseDataSource', () => {
     method: fetchImpl.mock.calls[i][1]!.method, url: decodeURIComponent(String(fetchImpl.mock.calls[i][0])), body: fetchImpl.mock.calls[i][1]!.body ? JSON.parse(String(fetchImpl.mock.calls[i][1]!.body)) : undefined,
   });
   const visit = { id: 'a1', kind: 'Appointment' as const, subject: 'Site visit', location: 'Office', start: '2026-12-01T10:00:00+02:00', end: '2026-12-01T11:00:00+02:00', ownerId: 'u1', ownerName: 'A', regardingId: null, regardingName: null, state: 'Completed' as const };
-  const edit = { subject: 'Site visit with CFO', date: '2026-12-02', start: '09:30', end: '10:30', location: 'Town hall', note: 'Went well' };
+  const edit = { subject: 'Site visit with CFO', date: '2026-12-02', endDate: '2026-12-02', group: 'Inzalo' as const, start: '09:30', end: '10:30', location: 'Town hall', note: 'Went well' };
 
   it('reopens a completed activity, changes it, and completes it again with its old status', async () => {
     const { c, fetchImpl } = client([json({ statecode: 1, statuscode: 3 }), json({}), json({}), json({})]);
     await new DataverseDataSource(c).updateActivity(visit, edit);
     expect(call(fetchImpl, 1)).toMatchObject({ method: 'PATCH', url: expect.stringContaining('appointments(a1)'), body: { statecode: 0, statuscode: 1 } });
-    expect(call(fetchImpl, 2).body).toEqual({ subject: 'Site visit with CFO', scheduledstart: '2026-12-02T09:30:00+02:00', scheduledend: '2026-12-02T10:30:00+02:00', location: 'Town hall', description: 'Went well' });
+    expect(call(fetchImpl, 2).body).toEqual({ subject: 'Site visit with CFO', scheduledstart: '2026-12-02T09:30:00+02:00', scheduledend: '2026-12-02T10:30:00+02:00', location: 'Town hall', description: 'Went well', category: 'Inzalo' });
     expect(call(fetchImpl, 3).body).toEqual({ statecode: 1, statuscode: 3 });
   });
 

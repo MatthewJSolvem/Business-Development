@@ -7,7 +7,7 @@ import { SampleDataSource } from '../../src/data/sample/SampleDataSource';
 import { validatePlan } from '../../src/domain/activityLog';
 
 const TODAY = '2026-12-08';
-const base = { kind: 'Meeting' as const, subject: 'SLA terms', accountId: 'a1', opportunityId: null, date: '2026-12-15', start: '09:00', end: '10:00', location: '', note: '' };
+const base = { kind: 'Meeting' as const, subject: 'SLA terms', accountId: 'a1', opportunityId: null, date: '2026-12-15', start: '09:00', end: '10:00', location: '', note: '', group: 'Inzalo' as const };
 
 describe('New activity on the calendar', () => {
   it('checks the subject, account, date and times', () => {
@@ -15,10 +15,17 @@ describe('New activity on the calendar', () => {
     expect(Object.keys(validatePlan({ ...base, subject: '', accountId: '', date: '2026-12-01', end: '08:00' }, TODAY)).sort()).toEqual(['accountId', 'date', 'end', 'subject']);
   });
 
+  it('needs a company, and allows several days but not a last day before the first', () => {
+    expect(validatePlan({ ...base, group: null }, TODAY)).toEqual({ group: 'Choose the company.' });
+    expect(validatePlan({ ...base, endDate: '2026-12-17', end: '08:00' }, TODAY)).toEqual({});
+    expect(Object.keys(validatePlan({ ...base, endDate: '2026-12-14' }, TODAY))).toEqual(['endDate']);
+    expect(planActivityBody({ ...base, endDate: '2026-12-17', end: '16:00' }, 'X')).toMatchObject({ scheduledstart: '2026-12-15T09:00:00+02:00', scheduledend: '2026-12-17T16:00:00+02:00' });
+  });
+
   it('books a scheduled appointment in SA time against the deal or account', () => {
     expect(planActivityBody(base, 'Great Kei Local Municipality')).toEqual({
       subject: 'Meeting: SLA terms', location: 'Great Kei Local Municipality',
-      scheduledstart: '2026-12-15T09:00:00+02:00', scheduledend: '2026-12-15T10:00:00+02:00',
+      scheduledstart: '2026-12-15T09:00:00+02:00', scheduledend: '2026-12-15T10:00:00+02:00', category: 'Inzalo',
       'regardingobjectid_account_appointment@odata.bind': '/accounts(a1)',
     });
     expect(planActivityBody({ ...base, opportunityId: 'o9' }, 'X')).toHaveProperty(['regardingobjectid_opportunity_appointment@odata.bind'], '/opportunities(o9)');

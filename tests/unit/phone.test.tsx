@@ -18,8 +18,8 @@ async function renderAt(hash: string) {
 describe('Log activity', () => {
   it('needs an account, a note, and a follow-up after today', () => {
     const e = validateLog({ kind: 'Visit', accountId: '', opportunityId: null, note: ' ', followUp: TODAY }, TODAY);
-    expect(Object.keys(e).sort()).toEqual(['accountId', 'followUp', 'note']);
-    expect(validateLog({ kind: 'Call', accountId: 'a1', opportunityId: null, note: 'ok', followUp: null }, TODAY)).toEqual({});
+    expect(Object.keys(e).sort()).toEqual(['accountId', 'followUp', 'group', 'note']);
+    expect(validateLog({ kind: 'Call', accountId: 'a1', opportunityId: null, note: 'ok', followUp: null, group: 'Solvem' }, TODAY)).toEqual({});
   });
 
   it('logs a visit with a follow-up from the phone bar, and it shows in the calendar data', async () => {
