@@ -46,6 +46,11 @@ input[aria-invalid='true'], select[aria-invalid='true'] { border-color: var(--or
 .chip.on { background: var(--blue); border-color: var(--blue); color: #fff; }
 .btn { font: inherit; font-weight: 600; padding: 10px 16px; min-height: 42px; border-radius: 8px; border: 1px solid var(--blue); background: var(--blue); color: #fff; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
 .btn.ghost { background: #fff; color: var(--blue); }
+.btn.danger { background: #B91C1C; border-color: #B91C1C; color: #fff; }
+.btn.ghost.danger { background: #fff; color: #B91C1C; }
+.linkbtn { all: unset; cursor: pointer; display: block; width: 100%; box-sizing: border-box; }
+.linkbtn:hover strong { color: var(--blue); }
+.linkbtn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
 .btn:disabled { opacity: 0.6; cursor: default; }
 table { border-collapse: collapse; width: 100%; }
 th { font-size: 12px; font-weight: 600; color: var(--muted); text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }

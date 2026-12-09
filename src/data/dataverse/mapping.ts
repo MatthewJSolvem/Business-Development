@@ -1,4 +1,5 @@
-import { logSubject, type LogActivityRequest, type PlanActivityRequest } from '../../domain/activityLog';
+import { logSubject, type ActivityEdit, type LogActivityRequest, type PlanActivityRequest } from '../../domain/activityLog';
+import { type ContactDraft } from '../../domain/contacts';
 import {
   codeFor, COMPANY_CODES, OPPORTUNITY_STATE_CODES, OPPORTUNITY_STATUS_CODES, RATING_CODES, SALES_TYPE_CODES,
 } from '../../domain/choices';
@@ -16,8 +17,9 @@ export const OPPORTUNITY_COLUMNS = [
 ] as const;
 
 export const ACCOUNT_COLUMNS = ['accountid', 'name', 'address1_stateorprovince', 'cra0c_dermacationcode', 'address1_latitude', 'address1_longitude'] as const;
-export const CONTACT_COLUMNS = ['contactid', 'fullname', 'jobtitle', '_parentcustomerid_value', 'telephone1', 'emailaddress1'] as const;
-export const APPOINTMENT_COLUMNS = ['activityid', 'subject', 'location', 'scheduledstart', 'scheduledend', '_ownerid_value', '_regardingobjectid_value', 'statecode'] as const;
+export const CONTACT_COLUMNS = ['contactid', 'fullname', 'firstname', 'lastname', 'jobtitle', '_parentcustomerid_value', 'telephone1', 'emailaddress1'] as const;
+export const APPOINTMENT_COLUMNS = ['activityid', 'subject', 'location', 'scheduledstart', 'scheduledend', '_ownerid_value', '_regardingobjectid_value', 'statecode', 'description'] as const;
+export const PHONECALL_COLUMNS = ['activityid', 'subject', 'scheduledstart', 'scheduledend', 'actualend', '_ownerid_value', '_regardingobjectid_value', 'statecode', 'description'] as const;
 
 type Row = Record<string, unknown>;
 
@@ -99,6 +101,8 @@ export function mapContact(r: Row): Contact {
   return {
     id: String(r.contactid),
     fullName: str(r.fullname) ?? '(no name)',
+    firstName: str(r.firstname),
+    lastName: str(r.lastname),
     jobTitle: str(r.jobtitle),
     accountId: str(r._parentcustomerid_value),
     phone: str(r.telephone1),
@@ -129,6 +133,52 @@ export function mapAppointment(r: Row): Activity {
     regardingId: str(r._regardingobjectid_value),
     regardingName: formatted(r, '_regardingobjectid_value'),
     state: choice(APPOINTMENT_STATE, r.statecode) ?? 'Open',
+    note: str(r.description),
+  };
+}
+
+const PHONECALL_STATE: Record<number, Activity['state']> = { 0: 'Open', 1: 'Completed', 2: 'Canceled' };
+
+/** Logged calls have only a completion time, so that stands in for the start. */
+export function mapPhoneCall(r: Row): Activity {
+  const start = toSast(r.scheduledstart) ?? toSast(r.actualend) ?? '';
+  return {
+    id: String(r.activityid),
+    kind: 'Phone call',
+    subject: str(r.subject) ?? '(no subject)',
+    location: null,
+    start,
+    end: toSast(r.scheduledend) ?? (start || null),
+    ownerId: String(r._ownerid_value ?? ''),
+    ownerName: formatted(r, '_ownerid_value') ?? '',
+    regardingId: str(r._regardingobjectid_value),
+    regardingName: formatted(r, '_regardingobjectid_value'),
+    state: choice(PHONECALL_STATE, r.statecode) ?? 'Open',
+    note: str(r.description),
+  };
+}
+
+export const activitySet = (a: Pick<Activity, 'kind'>): 'appointments' | 'phonecalls' => (a.kind === 'Phone call' ? 'phonecalls' : 'appointments');
+
+/** The open status to use while a completed or canceled activity is changed: Free for appointments, Open for calls. */
+export const REOPEN = { statecode: 0, statuscode: 1 } as const;
+
+/** The columns to write when an activity is edited. Times are South African. */
+export function activityEditBody(a: Activity, e: ActivityEdit): Record<string, unknown> {
+  const start = `${e.date}T${e.start}:00+02:00`;
+  const note = e.note.trim() || null;
+  if (a.kind === 'Phone call') {
+    return { subject: e.subject.trim(), scheduledstart: start, scheduledend: start, description: note, ...(a.state === 'Completed' ? { actualend: start } : {}) };
+  }
+  return { subject: e.subject.trim(), scheduledstart: start, scheduledend: `${e.date}T${e.end}:00+02:00`, location: e.location.trim() || null, description: note };
+}
+
+/** A new or changed contact. The account link is always written, since every contact belongs to a municipality or account. */
+export function contactBody(d: ContactDraft): Record<string, unknown> {
+  const t = (v: string) => v.trim() || null;
+  return {
+    firstname: t(d.firstName), lastname: d.lastName.trim(), jobtitle: t(d.jobTitle), telephone1: t(d.phone), emailaddress1: t(d.email),
+    'parentcustomerid_account@odata.bind': `/accounts(${d.accountId})`,
   };
 }
 

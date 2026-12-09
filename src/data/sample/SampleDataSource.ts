@@ -1,7 +1,8 @@
 import { COMPANIES, SALES_TYPES } from '../../domain/choices';
 import { todayInSouthAfrica } from '../../domain/dates';
 import { rand, shortDate } from '../../domain/format';
-import { logSubject, type LogActivityRequest, type PlanActivityRequest } from '../../domain/activityLog';
+import { logSubject, type ActivityEdit, type LogActivityRequest, type PlanActivityRequest } from '../../domain/activityLog';
+import { fullNameOf, type ContactDraft } from '../../domain/contacts';
 import { RESPONSES } from '../../domain/coldCalling';
 import type { Account, Activity, CallLog, CallReach, ChangeRecord, ColdCallTarget, Company, Contact, Contract, IsoDate, Opportunity, Person } from '../../domain/types';
 import type { OpportunityDraft } from '../../domain/validation';
@@ -158,6 +159,11 @@ export function buildSampleData(today: IsoDate, seed = 42) {
   return { people: PEOPLE, accounts, contacts, opportunities, activities, contracts, targets, calls, changes };
 }
 
+function contactFields(d: ContactDraft): Omit<Contact, 'id'> {
+  const t = (v: string) => v.trim() || null;
+  return { fullName: fullNameOf(d), firstName: t(d.firstName), lastName: t(d.lastName), jobTitle: t(d.jobTitle), accountId: d.accountId, phone: t(d.phone), email: t(d.email) };
+}
+
 /** Serves fictional data from memory. Changes last until the page is reloaded. */
 export class SampleDataSource implements DataSource {
   readonly kind = 'sample' as const;
@@ -239,6 +245,34 @@ export class SampleDataSource implements DataSource {
     o.status = req.outcome;
     o.actual = req.outcome === 'Won' ? req.finalPrice : null;
     o.actualCloseDate = req.closeDate;
+  }
+
+  async createContact(d: ContactDraft): Promise<Contact> {
+    const c: Contact = { id: `c${this.nextId++}`, ...contactFields(d) };
+    this.data.contacts.push(c);
+    return { ...c };
+  }
+
+  async updateContact(id: string, d: ContactDraft): Promise<Contact> {
+    const c = this.data.contacts.find((x) => x.id === id);
+    if (!c) throw new Error(`No contact ${id}`);
+    Object.assign(c, contactFields(d));
+    return { ...c };
+  }
+
+  async updateActivity(a: Activity, e: ActivityEdit): Promise<void> {
+    const x = this.data.activities.find((y) => y.id === a.id);
+    if (!x) throw new Error(`No activity ${a.id}`);
+    Object.assign(x, {
+      subject: e.subject.trim(), start: `${e.date}T${e.start}:00+02:00`, end: `${e.date}T${(x.kind === 'Appointment' ? e.end : e.start)}:00+02:00`,
+      location: x.kind === 'Appointment' ? e.location.trim() || null : x.location, note: e.note.trim() || null,
+    });
+  }
+
+  async deleteActivity(a: Activity): Promise<void> {
+    const i = this.data.activities.findIndex((y) => y.id === a.id);
+    if (i < 0) throw new Error(`No activity ${a.id}`);
+    this.data.activities.splice(i, 1);
   }
 
   private find(id: string): Opportunity {

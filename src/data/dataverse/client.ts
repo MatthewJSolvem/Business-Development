@@ -58,6 +58,10 @@ export class DataverseClient {
     return this.send('PATCH', `${this.api}${entitySet}(${id})?$select=${select}`, body, { Prefer: 'return=representation', 'If-Match': '*' });
   }
 
+  async remove(entitySet: string, id: string): Promise<void> {
+    await this.send('DELETE', `${this.api}${entitySet}(${id})`);
+  }
+
   /** Calls an unbound action such as WinOpportunity or LoseOpportunity. */
   async action(name: string, body: object): Promise<void> {
     await this.send('POST', this.api + name, body);

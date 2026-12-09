@@ -51,6 +51,8 @@ export interface Account {
 export interface Contact {
   id: string;
   fullName: string;
+  firstName?: string | null;
+  lastName?: string | null;
   jobTitle: string | null;
   accountId: string | null;
   phone: string | null;
@@ -69,6 +71,8 @@ export interface Activity {
   regardingId: string | null;
   regardingName: string | null;
   state: 'Open' | 'Completed' | 'Canceled' | 'Scheduled';
+  /** The activity's description. */
+  note?: string | null;
 }
 
 export interface Person {

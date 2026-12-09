@@ -6,6 +6,7 @@ import { GROUPS, GROUP_COLOURS, groupOf } from '../domain/groups';
 import type { Activity, CompanyGroup, Opportunity } from '../domain/types';
 import { PageHead } from '../ui/bits';
 import { PlanActivitySheet } from '../ui/PlanActivity';
+import { ActivitySheet } from '../ui/ActivitySheet';
 
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const initials = (n: string) => n.split(' ').map((w) => w[0]).slice(0, 2).join('');
@@ -29,7 +30,8 @@ export function Calendar() {
   const [tab, setTab] = useState<CompanyGroup | 'All'>('All');
   const [view, setView] = useState<'Month' | 'List'>('Month');
   const [adding, setAdding] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<Activity | null>(null);
 
   const withGroup = useMemo(() => activities.map((a) => ({ a, g: activityGroup(a, opportunities) })), [activities, opportunities]);
   const shown = withGroup.filter((x) => x.a.start.slice(0, 7) === month && (tab === 'All' || x.g === tab)).sort((x, y) => (x.a.start < y.a.start ? -1 : 1));
@@ -50,8 +52,9 @@ export function Calendar() {
           <button className="chip" onClick={() => setMonth(monthKey(today))}>Today</button>
           <button className="btn" onClick={() => setAdding(month === monthKey(today) ? today : `${month}-01` < today ? today : `${month}-01`)}>New activity</button>
         </div>} />
-      {saved && <div className="notice ok" role="status">Activity added to the calendar.</div>}
-      {adding && <PlanActivitySheet date={adding} onClose={(ok) => { setAdding(null); setSaved(ok); }} />}
+      {saved && <div className="notice ok" role="status">{saved}</div>}
+      {adding && <PlanActivitySheet date={adding} onClose={(ok) => { setAdding(null); setSaved(ok ? 'Activity added to the calendar.' : null); }} />}
+      {viewing && <ActivitySheet activity={viewing} onClose={(msg) => { setViewing(null); setSaved(msg); }} />}
       <div className="filters" style={{ justifyContent: 'space-between' }}>
         <div role="tablist" aria-label="Company" style={{ display: 'flex', gap: 6 }}>
           {(['All', ...GROUPS] as const).map((g) => (
@@ -73,7 +76,7 @@ export function Calendar() {
                   ? <button className="daynum" aria-label={`Add an activity on ${d}`} title="Add an activity" onClick={() => setAdding(d)}>{Number(d.slice(8))}<span aria-hidden>+</span></button>
                   : <span className="lbl">{Number(d.slice(8))}</span>}
                 {items.slice(0, 4).map(({ a, g }) => (
-                  <div key={a.id} className="ev" tabIndex={0} aria-label={`${a.ownerName}, ${time(a.start)}, ${a.subject}, ${a.location ?? ''}`}>
+                  <div key={a.id} className="ev" tabIndex={0} role="button" onClick={() => setViewing(a)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setViewing(a); } }} aria-label={`${a.ownerName}, ${time(a.start)}, ${a.subject}, ${a.location ?? ''}`}>
                     <span className="ini" style={{ background: g ? GROUP_COLOURS[g] : '#64748B' }}>{initials(a.ownerName)}</span>
                     <span className="txt">{time(a.start)} {a.subject}</span>
                     <div className="tip" role="tooltip">
@@ -91,7 +94,7 @@ export function Calendar() {
         <section className="card flush">
           <Table>
             <thead><tr><th>Date</th><th>Time</th><th>Who</th><th>Company</th><th>What</th><th>Where</th></tr></thead>
-            <tbody>{shown.map(({ a, g }) => <tr key={a.id}><td>{a.start.slice(0, 10)}</td><td>{time(a.start)}</td><td>{a.ownerName}</td><td>{g ?? '–'}</td><td>{a.subject}</td><td>{a.location ?? '–'}</td></tr>)}</tbody>
+            <tbody>{shown.map(({ a, g }) => <tr key={a.id} className="click" onClick={() => setViewing(a)}><td>{a.start.slice(0, 10)}</td><td>{time(a.start)}</td><td>{a.ownerName}</td><td>{g ?? '–'}</td><td>{a.subject}</td><td>{a.location ?? '–'}</td></tr>)}</tbody>
           </Table>
           {shown.length === 0 && <p className="lbl" style={{ padding: '0 20px 16px' }}>No activities this month.</p>}
         </section>

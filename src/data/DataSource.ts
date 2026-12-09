@@ -1,5 +1,6 @@
 import type { Account, Activity, CallLog, ChangeRecord, ColdCallTarget, Contact, Contract, IsoDate, Opportunity, Person } from '../domain/types';
-import type { LogActivityRequest, PlanActivityRequest } from '../domain/activityLog';
+import type { ActivityEdit, LogActivityRequest, PlanActivityRequest } from '../domain/activityLog';
+import type { ContactDraft } from '../domain/contacts';
 import type { OpportunityDraft } from '../domain/validation';
 
 export interface CloseRequest {
@@ -37,6 +38,12 @@ export interface DataSource {
   logActivity(req: LogActivityRequest): Promise<Activity[]>;
   /** Books a visit, call or meeting ahead, as a scheduled appointment. */
   planActivity(req: PlanActivityRequest): Promise<Activity>;
+  createContact(draft: ContactDraft): Promise<Contact>;
+  updateContact(id: string, draft: ContactDraft): Promise<Contact>;
+  /** Changes an activity's subject, time, place or notes. Completed activities are reopened, changed and completed again. */
+  updateActivity(activity: Activity, edit: ActivityEdit): Promise<void>;
+  /** Deletes an activity for good. */
+  deleteActivity(activity: Activity): Promise<void>;
   /** Contracts from the new contract table. Empty until that table exists in Dataverse. */
   listContracts(): Promise<Contract[]>;
   /** The single cold-calling campaign. Empty until its Dataverse columns are agreed. */

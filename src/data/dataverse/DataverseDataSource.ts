@@ -2,13 +2,15 @@ import { addDays as addDaysIso } from '../../domain/dates';
 import type { Account, Activity, Contact, CallLog, ChangeRecord, ColdCallTarget, Contract, IsoDate, Opportunity, Person } from '../../domain/types';
 import type { OpportunityDraft } from '../../domain/validation';
 import type { CloseRequest, DataSource } from '../DataSource';
-import type { LogActivityRequest, PlanActivityRequest } from '../../domain/activityLog';
+import type { ActivityEdit, LogActivityRequest, PlanActivityRequest } from '../../domain/activityLog';
+import type { ContactDraft } from '../../domain/contacts';
 import { hasAdminRole } from '../../domain/permissions';
 import { DataverseClient, DataverseError } from './client';
+import { userRoles } from './roles';
 import { COLD_CALL, COLD_CALL_SELECT, mapColdCalling } from './coldCalling';
 import {
-  ACCOUNT_COLUMNS, APPOINTMENT_COLUMNS, CONTACT_COLUMNS, OPPORTUNITY_COLUMNS,
-  logActivityRecords, planActivityBody, mapAccount, toIsoDate, mapAppointment, mapContact, mapOpportunity, opportunityBody,
+  ACCOUNT_COLUMNS, APPOINTMENT_COLUMNS, CONTACT_COLUMNS, OPPORTUNITY_COLUMNS, PHONECALL_COLUMNS, REOPEN,
+  activityEditBody, activitySet, contactBody, mapPhoneCall, logActivityRecords, planActivityBody, mapAccount, toIsoDate, mapAppointment, mapContact, mapOpportunity, opportunityBody,
 } from './mapping';
 
 const sel = (cols: readonly string[]) => cols.join(',');
@@ -22,9 +24,8 @@ export class DataverseDataSource implements DataSource {
   async currentUser(): Promise<Person> {
     const who = await this.client.get<{ UserId: string }>('WhoAmI');
     const user = await this.client.get<{ systemuserid: string; fullname: string }>(`systemusers(${who.UserId})?$select=systemuserid,fullname`);
-    // Roles given to the user directly. Roles that come only through a team are not counted.
-    const roles = await this.client.get<{ value: { name: string }[] }>(`systemusers(${who.UserId})/systemuserroles_association?$select=name`);
-    return { id: user.systemuserid, name: user.fullname, isAdmin: hasAdminRole(roles.value.map((r) => r.name), this.adminRoles) };
+    const roles = await userRoles(this.client, who.UserId);
+    return { id: user.systemuserid, name: user.fullname, isAdmin: hasAdminRole([...roles.direct, ...roles.viaTeams], this.adminRoles) };
   }
 
   async listOpportunities(): Promise<Opportunity[]> {
@@ -66,8 +67,15 @@ export class DataverseDataSource implements DataSource {
   }
 
   async listActivities(from: IsoDate, to: IsoDate): Promise<Activity[]> {
-    const filter = `scheduledstart ge ${from}T00:00:00Z and scheduledstart lt ${to}T00:00:00Z`;
-    return (await this.client.getAll(`appointments?$select=${sel(APPOINTMENT_COLUMNS)}&$filter=${encodeURIComponent(filter)}&$orderby=scheduledstart`)).map(mapAppointment);
+    const a = `${from}T00:00:00Z`, b = `${to}T00:00:00Z`;
+    const filter = `scheduledstart ge ${a} and scheduledstart lt ${b}`;
+    // Logged calls have no scheduled start, only the time they were completed.
+    const calls = `(${filter}) or (scheduledstart eq null and actualend ge ${a} and actualend lt ${b})`;
+    const [appointments, phonecalls] = await Promise.all([
+      this.client.getAll(`appointments?$select=${sel(APPOINTMENT_COLUMNS)}&$filter=${encodeURIComponent(filter)}&$orderby=scheduledstart`),
+      this.client.getAll(`phonecalls?$select=${sel(PHONECALL_COLUMNS)}&$filter=${encodeURIComponent(calls)}`),
+    ]);
+    return [...appointments.map(mapAppointment), ...phonecalls.map(mapPhoneCall)].sort((x, y) => (x.start < y.start ? -1 : 1));
   }
 
   /**
@@ -112,6 +120,34 @@ export class DataverseDataSource implements DataSource {
     return mapAppointment(await this.client.create('appointments', planActivityBody(req, account.name), sel(APPOINTMENT_COLUMNS)));
   }
 
+  async createContact(d: ContactDraft): Promise<Contact> {
+    return mapContact(await this.client.create('contacts', contactBody(d), sel(CONTACT_COLUMNS)));
+  }
+
+  async updateContact(id: string, d: ContactDraft): Promise<Contact> {
+    return mapContact(await this.client.update('contacts', id, contactBody(d), sel(CONTACT_COLUMNS)));
+  }
+
+  /**
+   * Dataverse won't change a completed or canceled activity, so it is reopened first,
+   * changed, and then put back to the status it had (also when the change fails).
+   */
+  async updateActivity(a: Activity, e: ActivityEdit): Promise<void> {
+    const set = activitySet(a);
+    const was = await this.client.get<{ statecode: number; statuscode: number }>(`${set}(${a.id})?$select=statecode,statuscode`);
+    const closed = was.statecode === 1 || was.statecode === 2;
+    if (closed) await this.client.update(set, a.id, REOPEN, 'activityid');
+    try {
+      await this.client.update(set, a.id, activityEditBody(a, e), 'activityid');
+    } finally {
+      if (closed) await this.client.update(set, a.id, { statecode: was.statecode, statuscode: was.statuscode }, 'activityid');
+    }
+  }
+
+  async deleteActivity(a: Activity): Promise<void> {
+    await this.client.remove(activitySet(a), a.id);
+  }
+
   async listContracts(): Promise<Contract[]> {
     return [];
   }
@@ -133,3 +169,4 @@ export class DataverseDataSource implements DataSource {
     return [];
   }
 }
+
