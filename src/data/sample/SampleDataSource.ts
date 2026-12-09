@@ -189,7 +189,7 @@ export class SampleDataSource implements DataSource {
     const acc = this.data.accounts.find((a) => a.id === req.accountId);
     const opp = req.opportunityId ? this.find(req.opportunityId) : null;
     const now = `${this.today}T${new Date().toISOString().slice(11, 16)}:00+02:00`;
-    const base = { ownerId: this.me.id, ownerName: this.me.name, location: acc?.name ?? null, regardingId: opp?.id ?? req.accountId, regardingName: opp?.name ?? acc?.name ?? null };
+    const base = { company: req.group ?? null, ownerId: this.me.id, ownerName: this.me.name, location: acc?.name ?? null, regardingId: opp?.id ?? req.accountId, regardingName: opp?.name ?? acc?.name ?? null };
     const made: Activity[] = [{ ...base, id: `act${this.nextId++}`, kind: req.kind === 'Call' ? 'Phone call' : 'Appointment', subject: logSubject(req), start: now, end: now, state: 'Completed' }];
     if (req.followUp) made.push({ ...base, id: `act${this.nextId++}`, kind: 'Appointment', subject: `Follow up: ${acc?.name ?? ''}`, start: `${req.followUp}T09:00:00+02:00`, end: `${req.followUp}T10:00:00+02:00`, state: 'Scheduled' });
     this.data.activities.push(...made);
@@ -210,7 +210,7 @@ export class SampleDataSource implements DataSource {
     const opp = req.opportunityId ? this.find(req.opportunityId) : null;
     const a: Activity = {
       id: `act${this.nextId++}`, kind: 'Appointment', subject: `${req.kind}: ${req.subject.trim()}`, location: req.location.trim() || acc?.name || null,
-      start: `${req.date}T${req.start}:00+02:00`, end: `${req.date}T${req.end}:00+02:00`, ownerId: this.me.id, ownerName: this.me.name,
+      start: `${req.date}T${req.start}:00+02:00`, end: `${req.endDate || req.date}T${req.end}:00+02:00`, ownerId: this.me.id, ownerName: this.me.name, company: req.group ?? null,
       regardingId: opp?.id ?? req.accountId, regardingName: opp?.name ?? acc?.name ?? null, state: 'Scheduled',
     };
     this.data.activities.push(a);
@@ -264,7 +264,7 @@ export class SampleDataSource implements DataSource {
     const x = this.data.activities.find((y) => y.id === a.id);
     if (!x) throw new Error(`No activity ${a.id}`);
     Object.assign(x, {
-      subject: e.subject.trim(), start: `${e.date}T${e.start}:00+02:00`, end: `${e.date}T${(x.kind === 'Appointment' ? e.end : e.start)}:00+02:00`,
+      subject: e.subject.trim(), start: `${e.date}T${e.start}:00+02:00`, end: x.kind === 'Appointment' ? `${e.endDate || e.date}T${e.end}:00+02:00` : `${e.date}T${e.start}:00+02:00`, company: e.group,
       location: x.kind === 'Appointment' ? e.location.trim() || null : x.location, note: e.note.trim() || null,
     });
   }

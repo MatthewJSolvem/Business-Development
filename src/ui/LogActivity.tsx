@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useData } from '../app/data';
 import { LOG_KINDS, validateLog, type LogActivityRequest } from '../domain/activityLog';
+import { CompanyPicker, groupForDeal, usualGroup } from './CompanyPicker';
 
 /** Bottom sheet for logging a visit, call or meeting. Made for phones, works on any screen. */
 export function LogActivitySheet({ onClose, accountId = '' }: { onClose: (saved: boolean) => void; accountId?: string }) {
-  const { source, accounts, opportunities, today, reload } = useData();
-  const [r, setR] = useState<LogActivityRequest>({ kind: 'Visit', accountId, opportunityId: null, note: '', followUp: null });
+  const { source, accounts, opportunities, today, reload, me } = useData();
+  const [r, setR] = useState<LogActivityRequest>(() => ({ kind: 'Visit', accountId, opportunityId: null, note: '', followUp: null, group: usualGroup(me?.id, opportunities) }));
   const [errors, setErrors] = useState<ReturnType<typeof validateLog>>({});
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -43,10 +44,11 @@ export function LogActivitySheet({ onClose, accountId = '' }: { onClose: (saved:
           {errors.accountId && <span className="err">{errors.accountId}</span>}
         </label>
         <label className="field">Linked opportunity (optional)
-          <select value={r.opportunityId ?? ''} onChange={(e) => setR({ ...r, opportunityId: e.target.value || null })} disabled={!r.accountId}>
+          <select value={r.opportunityId ?? ''} onChange={(e) => setR({ ...r, opportunityId: e.target.value || null, group: groupForDeal(e.target.value || null, opportunities, r.group) })} disabled={!r.accountId}>
             <option value="">None</option>{deals.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
           </select>
         </label>
+        <CompanyPicker value={r.group} onChange={(g) => setR({ ...r, group: g })} error={errors.group} />
         <label className="field">What happened
           <textarea rows={3} value={r.note} aria-invalid={!!errors.note} placeholder="Short note" onChange={(e) => setR({ ...r, note: e.target.value })} />
           {errors.note && <span className="err">{errors.note}</span>}

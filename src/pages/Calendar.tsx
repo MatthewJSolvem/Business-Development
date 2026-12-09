@@ -2,27 +2,30 @@ import { Table } from '../ui/Table';
 import { useMemo, useState } from 'react';
 import { useData } from '../app/data';
 import { addDays, monthKey, monthLabel, nextMonth, previousMonth } from '../domain/dates';
-import { GROUPS, GROUP_COLOURS, groupOf } from '../domain/groups';
-import type { Activity, CompanyGroup, Opportunity } from '../domain/types';
+import { GROUPS, GROUP_COLOURS } from '../domain/groups';
+import type { Activity, CompanyGroup } from '../domain/types';
 import { PageHead } from '../ui/bits';
+import { activityGroup } from '../domain/activityGroup';
+import { activityDays } from '../domain/activityLog';
 import { PlanActivitySheet } from '../ui/PlanActivity';
 import { ActivitySheet } from '../ui/ActivitySheet';
 
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const initials = (n: string) => n.split(' ').map((w) => w[0]).slice(0, 2).join('');
 const time = (iso: string) => iso.slice(11, 16);
-
-/**
- * Which company group an activity belongs to: the group of the opportunity it is about, otherwise the group the owner
- * sells for most often. Proposed rule, to confirm once real activities are linked.
- */
-export function activityGroup(a: Activity, opps: Opportunity[]): CompanyGroup | null {
-  const direct = opps.find((o) => o.id === a.regardingId);
-  if (direct) return groupOf(direct.company);
-  const tally = new Map<CompanyGroup, number>();
-  for (const o of opps) if (o.ownerId === a.ownerId) { const g = groupOf(o.company); if (g) tally.set(g, (tally.get(g) ?? 0) + 1); }
-  return [...tally.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
+const DAY = (iso: string) => `${Number(iso.slice(8, 10))} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(iso.slice(5, 7)) - 1]}`;
+/** On the first day the start time; on later days of a multi-day activity, a marker that it continues. */
+function dayLabel(a: Activity, day: string): string {
+  const [f, l] = activityDays(a);
+  if (f === l || day === f) return time(a.start);
+  return day === l ? `until ${time(a.end ?? a.start)}` : 'all day';
 }
+function span(a: Activity): string {
+  const [f, l] = activityDays(a);
+  if (f === l) return `${time(a.start)}${a.end ? `–${time(a.end)}` : ''}`;
+  return `${DAY(f)} ${time(a.start)} to ${DAY(l)} ${time(a.end ?? a.start)}`;
+}
+
 
 export function Calendar() {
   const { activities, opportunities, today } = useData();
@@ -34,7 +37,9 @@ export function Calendar() {
   const [viewing, setViewing] = useState<Activity | null>(null);
 
   const withGroup = useMemo(() => activities.map((a) => ({ a, g: activityGroup(a, opportunities) })), [activities, opportunities]);
-  const shown = withGroup.filter((x) => x.a.start.slice(0, 7) === month && (tab === 'All' || x.g === tab)).sort((x, y) => (x.a.start < y.a.start ? -1 : 1));
+  // An activity shows in every month and on every day it covers.
+  const shown = withGroup.filter((x) => { const [f, l] = activityDays(x.a); return f.slice(0, 7) <= month && l.slice(0, 7) >= month && (tab === 'All' || x.g === tab); })
+    .sort((x, y) => (x.a.start < y.a.start ? -1 : 1));
 
   const first = `${month}-01`;
   const lead = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7;
@@ -69,7 +74,7 @@ export function Calendar() {
         <section className="cal" aria-label={`Activities in ${monthLabel(month)}`}>
           {DOW.map((d) => <div key={d} className="dow">{d}</div>)}
           {days.slice(0, weeks * 7).map((d) => {
-            const items = shown.filter((x) => x.a.start.slice(0, 10) === d);
+            const items = shown.filter((x) => { const [f, l] = activityDays(x.a); return f <= d && d <= l; });
             return (
               <div key={d} className={`${d.slice(0, 7) !== month ? 'out' : ''} ${d === today ? 'today' : ''}`}>
                 {d >= today
@@ -78,9 +83,9 @@ export function Calendar() {
                 {items.slice(0, 4).map(({ a, g }) => (
                   <div key={a.id} className="ev" tabIndex={0} role="button" onClick={() => setViewing(a)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setViewing(a); } }} aria-label={`${a.ownerName}, ${time(a.start)}, ${a.subject}, ${a.location ?? ''}`}>
                     <span className="ini" style={{ background: g ? GROUP_COLOURS[g] : '#64748B' }}>{initials(a.ownerName)}</span>
-                    <span className="txt">{time(a.start)} {a.subject}</span>
+                    <span className="txt">{dayLabel(a, d)} {a.subject}</span>
                     <div className="tip" role="tooltip">
-                      <strong>{a.ownerName}</strong><div className="lbl">{g ?? 'No company'} · {time(a.start)}{a.end ? `–${time(a.end)}` : ''}</div>
+                      <strong>{a.ownerName}</strong><div className="lbl">{g ?? 'No company chosen'} · {span(a)}</div>
                       <div style={{ marginTop: 6 }}>📍 {a.location ?? 'No location'}</div><div>{a.subject}{a.regardingName ? ` · ${a.regardingName}` : ''}</div>
                     </div>
                   </div>
@@ -94,7 +99,7 @@ export function Calendar() {
         <section className="card flush">
           <Table>
             <thead><tr><th>Date</th><th>Time</th><th>Who</th><th>Company</th><th>What</th><th>Where</th></tr></thead>
-            <tbody>{shown.map(({ a, g }) => <tr key={a.id} className="click" onClick={() => setViewing(a)}><td>{a.start.slice(0, 10)}</td><td>{time(a.start)}</td><td>{a.ownerName}</td><td>{g ?? '–'}</td><td>{a.subject}</td><td>{a.location ?? '–'}</td></tr>)}</tbody>
+            <tbody>{shown.map(({ a, g }) => <tr key={a.id} className="click" onClick={() => setViewing(a)}><td>{activityDays(a)[1] > activityDays(a)[0] ? `${a.start.slice(0, 10)} to ${activityDays(a)[1]}` : a.start.slice(0, 10)}</td><td>{time(a.start)}</td><td>{a.ownerName}</td><td>{g ?? '–'}</td><td>{a.subject}</td><td>{a.location ?? '–'}</td></tr>)}</tbody>
           </Table>
           {shown.length === 0 && <p className="lbl" style={{ padding: '0 20px 16px' }}>No activities this month.</p>}
         </section>

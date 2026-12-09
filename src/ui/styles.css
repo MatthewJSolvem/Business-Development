@@ -136,3 +136,7 @@ th[aria-sort="ascending"] .sortmark, th[aria-sort="descending"] .sortmark { opac
   button.chip:not(.on) { display: none; }
   body::before { content: 'Business Development'; display: block; font-size: 11px; color: #475569; margin-bottom: 6px; }
 }
+
+/* A checkbox with its label on one line, also inside sheets. */
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.check input[type="checkbox"], .sheet .check input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--blue); }

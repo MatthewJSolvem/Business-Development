@@ -73,6 +73,8 @@ export interface Activity {
   state: 'Open' | 'Completed' | 'Canceled' | 'Scheduled';
   /** The activity's description. */
   note?: string | null;
+  /** The company chosen when it was logged (the Category column), when it is one of the groups. */
+  company?: CompanyGroup | null;
 }
 
 export interface Person {

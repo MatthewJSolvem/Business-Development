@@ -28,7 +28,7 @@ describe('contact rules', () => {
   });
 
   it('lets a call be edited without an end time', () => {
-    expect(validateEdit({ subject: 'Call', date: '2026-12-01', start: '09:00', end: '', location: '', note: '' }, 'Phone call')).toEqual({});
+    expect(validateEdit({ subject: 'Call', date: '2026-12-01', endDate: '2026-12-01', group: 'Solvem', start: '09:00', end: '', location: '', note: '' }, 'Phone call')).toEqual({});
   });
 });
 

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { App } from '../../src/app/App';
 import { SampleDataSource } from '../../src/data/sample/SampleDataSource';
-import { activityGroup } from '../../src/pages/Calendar';
+import { activityGroup } from '../../src/domain/activityGroup';
 import { project } from '../../src/ui/saMap';
 import { opp } from './factory';
 
