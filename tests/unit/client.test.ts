@@ -99,4 +99,52 @@ describe('DataverseDataSource', () => {
     expect(urls[0]).toMatch(/activitypointers\?\$apply=filter\(statecode eq 1/);
     expect(urls[2]).toMatch(/opportunities\?\$apply=.*_modifiedby_value/);
   });
+
+  const call = (fetchImpl: ReturnType<typeof client>['fetchImpl'], i: number) => ({
+    method: fetchImpl.mock.calls[i][1]!.method, url: decodeURIComponent(String(fetchImpl.mock.calls[i][0])), body: fetchImpl.mock.calls[i][1]!.body ? JSON.parse(String(fetchImpl.mock.calls[i][1]!.body)) : undefined,
+  });
+  const visit = { id: 'a1', kind: 'Appointment' as const, subject: 'Site visit', location: 'Office', start: '2026-12-01T10:00:00+02:00', end: '2026-12-01T11:00:00+02:00', ownerId: 'u1', ownerName: 'A', regardingId: null, regardingName: null, state: 'Completed' as const };
+  const edit = { subject: 'Site visit with CFO', date: '2026-12-02', start: '09:30', end: '10:30', location: 'Town hall', note: 'Went well' };
+
+  it('reopens a completed activity, changes it, and completes it again with its old status', async () => {
+    const { c, fetchImpl } = client([json({ statecode: 1, statuscode: 3 }), json({}), json({}), json({})]);
+    await new DataverseDataSource(c).updateActivity(visit, edit);
+    expect(call(fetchImpl, 1)).toMatchObject({ method: 'PATCH', url: expect.stringContaining('appointments(a1)'), body: { statecode: 0, statuscode: 1 } });
+    expect(call(fetchImpl, 2).body).toEqual({ subject: 'Site visit with CFO', scheduledstart: '2026-12-02T09:30:00+02:00', scheduledend: '2026-12-02T10:30:00+02:00', location: 'Town hall', description: 'Went well' });
+    expect(call(fetchImpl, 3).body).toEqual({ statecode: 1, statuscode: 3 });
+  });
+
+  it('puts a completed activity back to completed even when the change fails', async () => {
+    const { c, fetchImpl } = client([json({ statecode: 1, statuscode: 2 }), json({}), json({ error: { code: 'x', message: 'Not allowed' } }, 403), json({})]);
+    await expect(new DataverseDataSource(c).updateActivity({ ...visit, kind: 'Phone call' }, edit)).rejects.toThrow('Not allowed');
+    expect(call(fetchImpl, 3)).toMatchObject({ url: expect.stringContaining('phonecalls(a1)'), body: { statecode: 1, statuscode: 2 } });
+  });
+
+  it('changes a scheduled appointment directly and deletes activities from the right table', async () => {
+    const { c, fetchImpl } = client([json({ statecode: 3, statuscode: 5 }), json({}), json(null, 204)]);
+    const ds = new DataverseDataSource(c);
+    await ds.updateActivity({ ...visit, state: 'Scheduled' }, edit);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    await ds.deleteActivity({ ...visit, kind: 'Phone call' });
+    expect(call(fetchImpl, 2)).toMatchObject({ method: 'DELETE', url: expect.stringMatching(/phonecalls\(a1\)$/) });
+  });
+
+  it('creates a contact linked to its account', async () => {
+    const { c, fetchImpl } = client([json({ contactid: 'c9', fullname: 'Lindiwe Dube', firstname: 'Lindiwe', lastname: 'Dube', _parentcustomerid_value: 'acc1' })]);
+    const made = await new DataverseDataSource(c).createContact({ firstName: 'Lindiwe', lastName: 'Dube', jobTitle: '', accountId: 'acc1', phone: '012 345 6789', email: '' });
+    expect(made).toMatchObject({ id: 'c9', fullName: 'Lindiwe Dube', accountId: 'acc1' });
+    expect(call(fetchImpl, 0)).toMatchObject({ method: 'POST', body: { firstname: 'Lindiwe', lastname: 'Dube', jobtitle: null, telephone1: '012 345 6789', emailaddress1: null, 'parentcustomerid_account@odata.bind': '/accounts(acc1)' } });
+  });
+
+  it('reads logged phone calls alongside appointments', async () => {
+    const { c, fetchImpl } = client([json({ value: [{ activityid: 'a1', subject: 'Visit', scheduledstart: '2026-12-01T08:00:00Z', statecode: 1 }] }), json({ value: [{ activityid: 'p1', subject: 'Call', actualend: '2026-11-30T09:00:00Z', statecode: 1 }] })]);
+    const list = await new DataverseDataSource(c).listActivities('2026-11-01', '2026-12-31');
+    expect(list.map((a) => [a.id, a.kind, a.start])).toEqual([['p1', 'Phone call', '2026-11-30T11:00:00+02:00'], ['a1', 'Appointment', '2026-12-01T10:00:00+02:00']]);
+    expect(call(fetchImpl, 1).url).toMatch(/scheduledstart eq null and actualend ge 2026-11-01/);
+  });
+
+  it('counts admin roles held through a team', async () => {
+    const { c } = client([json({ UserId: 'u1' }), json({ systemuserid: 'u1', fullname: 'Matt' }), json({ value: [{ name: 'Sales Administrator' }] }), json({ value: [{ name: 'Team', teamroles_association: [{ name: 'System Administrator' }] }] })]);
+    expect(await new DataverseDataSource(c, ['System Administrator']).currentUser()).toMatchObject({ isAdmin: true });
+  });
 });

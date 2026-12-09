@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '../../src/app/App';
 import { setConnector } from '../../src/app/connection';
 import { runChecks } from '../../src/data/dataverse/checks';
-import { ACCOUNT_COLUMNS, APPOINTMENT_COLUMNS, CONTACT_COLUMNS, OPPORTUNITY_COLUMNS } from '../../src/data/dataverse/mapping';
+import { ACCOUNT_COLUMNS, APPOINTMENT_COLUMNS, CONTACT_COLUMNS, OPPORTUNITY_COLUMNS, PHONECALL_COLUMNS } from '../../src/data/dataverse/mapping';
 import { READ_ONLY_MESSAGE, ReadOnlyDataSource } from '../../src/data/ReadOnlyDataSource';
 import { SampleDataSource } from '../../src/data/sample/SampleDataSource';
 import { COMPANY_CODES, OPPORTUNITY_STATUS_CODES, RATING_CODES, SALES_TYPE_CODES } from '../../src/domain/choices';
@@ -25,6 +25,8 @@ function fakeClient(overrides: Record<string, unknown> = {}) {
     [/LogicalName='account'\)\/Attributes\?/, names(ACCOUNT_COLUMNS)],
     [/LogicalName='contact'\)\/Attributes\?/, names(CONTACT_COLUMNS)],
     [/LogicalName='appointment'\)\/Attributes\?/, names(APPOINTMENT_COLUMNS)],
+    [/LogicalName='phonecall'\)\/Attributes\?/, names(PHONECALL_COLUMNS)],
+    [/^teams\?/, { value: [] }],
     [/purchaseprocess'/, options(SALES_TYPE_CODES)], [/cra0c_inzalodivision'/, options(COMPANY_CODES)],
     [/opportunityratingcode'/, options(RATING_CODES)], [/'statuscode'/, options(OPPORTUNITY_STATUS_CODES)],
     [/appointment'\)\/ManyToOne/, { value: [{ ReferencingEntityNavigationPropertyName: 'regardingobjectid_account_appointment' }, { ReferencingEntityNavigationPropertyName: 'regardingobjectid_opportunity_appointment' }] }],
@@ -54,6 +56,13 @@ describe('Connection check (read-only)', () => {
     expect(r.find((x) => x.name === 'Read opportunities')?.detail).toMatch(/^2 open deals/);
     expect(r.find((x) => x.name === 'Your permission to save')?.detail).toMatch(/only your own deals/);
     expect(r.find((x) => x.name === 'Date fields the app saves')?.status).toBe('pass');
+  });
+
+  it('counts an admin role that comes through a team', async () => {
+    const r = await runChecks(fakeClient({ '^teams\\?': { value: [{ name: 'Sales', teamroles_association: [{ name: 'System Administrator' }] }] } }), ['System Administrator']);
+    const roles = r.find((x) => x.name === 'Your security roles')!;
+    expect(roles.status).toBe('pass');
+    expect(roles.detail).toMatch(/through a team: System Administrator/);
   });
 
   it('reports a missing column and a renamed choice value', async () => {

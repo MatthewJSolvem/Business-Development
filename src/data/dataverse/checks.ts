@@ -2,7 +2,8 @@ import { COMPANY_CODES, OPPORTUNITY_STATUS_CODES, RATING_CODES, SALES_TYPE_CODES
 import { hasAdminRole } from '../../domain/permissions';
 import type { DataverseClient } from './client';
 import { COLD_CALL } from './coldCalling';
-import { ACCOUNT_COLUMNS, APPOINTMENT_COLUMNS, CONTACT_COLUMNS, OPPORTUNITY_COLUMNS, mapOpportunity } from './mapping';
+import { ACCOUNT_COLUMNS, APPOINTMENT_COLUMNS, CONTACT_COLUMNS, OPPORTUNITY_COLUMNS, PHONECALL_COLUMNS, mapOpportunity } from './mapping';
+import { userRoles } from './roles';
 
 // Read-only checks run from Administration > Connection check. Nothing here creates, changes or deletes data.
 
@@ -45,13 +46,14 @@ export async function runChecks(client: Pick<DataverseClient, 'get' | 'getAll'>,
   if (!userId) return out; // nothing else can work without a connection
 
   await check('Your security roles', async () => {
-    const roles = (await get<{ value: { name: string }[] }>(`systemusers(${userId})/systemuserroles_association?$select=name`)).value.map((r) => r.name);
+    const { direct, viaTeams } = await userRoles({ get } as Pick<DataverseClient, 'get'>, userId);
+    const roles = [...direct, ...viaTeams];
     const admin = hasAdminRole(roles, adminRoles);
-    const list = roles.length ? roles.join(', ') : 'none given directly (roles from teams are not listed)';
+    const list = [direct.length ? direct.join(', ') : 'none given directly', viaTeams.length ? `through a team: ${viaTeams.join(', ')}` : ''].filter(Boolean).join('; ');
     return [admin || !adminRoles.length ? 'pass' : 'warn', `Roles: ${list}. ${admin ? 'You count as a CRM admin.' : adminRoles.length ? `You don't hold ${adminRoles.join(' or ')}, so you won't count as a CRM admin.` : 'ADMIN_ROLES is not set, so nobody counts as a CRM admin.'}`];
   });
 
-  for (const [table, cols] of [['opportunity', OPPORTUNITY_COLUMNS], ['account', ACCOUNT_COLUMNS], ['contact', CONTACT_COLUMNS], ['appointment', APPOINTMENT_COLUMNS]] as const) {
+  for (const [table, cols] of [['opportunity', OPPORTUNITY_COLUMNS], ['account', ACCOUNT_COLUMNS], ['contact', CONTACT_COLUMNS], ['appointment', APPOINTMENT_COLUMNS], ['phonecall', PHONECALL_COLUMNS]] as const) {
     await check(`Columns on ${table}`, async () => {
       const names = await attributeNames(get, table);
       const missing = cols.map(logicalName).filter((c) => !names.has(c));
@@ -125,6 +127,14 @@ export async function runChecks(client: Pick<DataverseClient, 'get' | 'getAll'>,
     const write = have.get('prvWriteOpportunity');
     return missing.length ? ['fail', `Your roles don't let you ${missing.join(', ')}.`]
       : ['pass', `You can create deals and log activities. You can edit ${write === 'Global' ? 'any deal' : write === 'Basic' ? 'only your own deals' : `deals at "${write}" level`}.`];
+  });
+
+  await check('Contacts and activity changes', async () => {
+    const res = await get<{ RolePrivileges: { PrivilegeName: string }[] }>(`systemusers(${userId})/Microsoft.Dynamics.CRM.RetrieveUserPrivileges()`);
+    const have = new Set(res.RolePrivileges.map((p) => p.PrivilegeName));
+    const need: [string, string][] = [['prvCreateContact', 'add contacts'], ['prvWriteContact', 'edit contacts'], ['prvWriteActivity', 'edit activities'], ['prvDeleteActivity', 'delete activities']];
+    const missing = need.filter(([p]) => !have.has(p)).map(([, what]) => what);
+    return missing.length ? ['warn', `Your roles don't let you ${missing.join(', ')}. The rest of the app still works.`] : ['pass', 'You can add and edit contacts, and edit and delete activities.'];
   });
 
   await check('Cold-calling table', async () => {

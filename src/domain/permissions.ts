@@ -10,3 +10,8 @@ export function hasAdminRole(roleNames: string[], adminRoles: string[]): boolean
   const wanted = new Set(adminRoles.map((r) => r.trim().toLowerCase()).filter(Boolean));
   return roleNames.some((r) => wanted.has(r.trim().toLowerCase()));
 }
+
+/** The owner of an activity, or an admin, can change or delete it. */
+export function canEditActivity(a: { ownerId: string }, me: Person | null): boolean {
+  return !!me && (a.ownerId === me.id || !!me.isAdmin);
+}
