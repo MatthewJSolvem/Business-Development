@@ -1,5 +1,6 @@
+import { useSticky } from '../app/sticky';
 import { Table } from '../ui/Table';
-import { useState } from 'react';
+
 import { Link } from 'react-router-dom';
 import { useData } from '../app/data';
 import { rand, shortDate } from '../domain/format';
@@ -12,8 +13,8 @@ const KINDS: Kind[] = ['No forecast', 'No expected close date', 'No sales type',
 /** Open deals that need fixing before the dashboards can be trusted (the hidden "Missing Data" page in Power BI). */
 export function DataQuality() {
   const { opportunities, me, today } = useData();
-  const [kind, setKind] = useState<Kind | null>(null);
-  const [mine, setMine] = useState(false);
+  const [kind, setKind] = useSticky<Kind | null>('quality.kind', null);
+  const [mine, setMine] = useSticky('quality.mine', false);
   const all = dataIssues(opportunities, today).filter((d) => !mine || d.opportunity.ownerId === me?.id);
   const list = kind ? all.filter((d) => d.issues.includes(kind)) : all;
   return (

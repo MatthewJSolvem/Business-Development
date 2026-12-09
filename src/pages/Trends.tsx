@@ -1,5 +1,6 @@
+import { useSticky } from '../app/sticky';
 import { Table } from '../ui/Table';
-import { useState } from 'react';
+
 import { useData } from '../app/data';
 import { usePeriod } from '../app/period';
 import { monthKey, monthLabel, periodLabel } from '../domain/dates';
@@ -12,7 +13,7 @@ import { GroupSelect, type GroupChoice } from '../ui/filters';
 export function Trends() {
   const { opportunities, today } = useData();
   const { months, monthSet } = usePeriod();
-  const [group, setGroup] = useState<GroupChoice>('All');
+  const [group, setGroup] = useSticky<GroupChoice>('group', 'All');
   const inGroup = opportunities.filter((o) => group === 'All' || groupOf(o.company) === group);
   const base = inGroup.filter((o) => o.state !== 'Lost');
 

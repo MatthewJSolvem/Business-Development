@@ -1,3 +1,4 @@
+import { useSticky } from '../app/sticky';
 import { Table } from '../ui/Table';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -21,12 +22,12 @@ export function ColdCalling() {
   const [targets, setTargets] = useState<ColdCallTarget[]>([]);
   const [calls, setCalls] = useState<CallLog[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [tab, setTab] = useState<Tab>('Calls');
-  const [range, setRange] = useState<number>(84);
-  const [province, setProvince] = useState('All');
-  const [level, setLevel] = useState('All');
-  const [caller, setCaller] = useState('All');
-  const [responses, setResponses] = useState<string[]>([...RESPONSE_OPTIONS]);
+  const [tab, setTab] = useSticky<Tab>('cold.tab', 'Calls');
+  const [range, setRange] = useSticky<number>('cold.range', 84);
+  const [province, setProvince] = useSticky('cold.province', 'All');
+  const [level, setLevel] = useSticky('cold.level', 'All');
+  const [caller, setCaller] = useSticky('cold.caller', 'All');
+  const [responses, setResponses] = useSticky<string[]>('cold.responses', [...RESPONSE_OPTIONS]);
 
   useEffect(() => {
     let live = true;

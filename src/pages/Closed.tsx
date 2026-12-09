@@ -1,5 +1,6 @@
+import { useSticky } from '../app/sticky';
 import { Table } from '../ui/Table';
-import { useState } from 'react';
+
 import { useData } from '../app/data';
 import { usePeriod } from '../app/period';
 import { monthKey, periodLabel } from '../domain/dates';
@@ -16,8 +17,8 @@ const OUTCOMES = ['All', 'Won', 'Out-Sold', 'Canceled'] as const;
 export function Closed() {
   const { opportunities, today } = useData();
   const { months, monthSet } = usePeriod();
-  const [group, setGroup] = useState<GroupChoice>('All');
-  const [outcome, setOutcome] = useState<(typeof OUTCOMES)[number]>('All');
+  const [group, setGroup] = useSticky<GroupChoice>('group', 'All');
+  const [outcome, setOutcome] = useSticky<(typeof OUTCOMES)[number]>('closed.outcome', 'All');
   const inPeriod = opportunities.filter((o) => o.state !== 'Open' && o.actualCloseDate && monthSet.has(monthKey(o.actualCloseDate)) && (group === 'All' || groupOf(o.company) === group));
   const list = inPeriod.filter((o) => outcome === 'All' || o.status === outcome).sort((a, b) => (a.actualCloseDate! < b.actualCloseDate! ? 1 : -1));
   const wonValue = inPeriod.filter((o) => o.status === 'Won').reduce((t, o) => t + (o.actual ?? 0), 0);
